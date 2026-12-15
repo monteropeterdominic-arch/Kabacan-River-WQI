@@ -77,7 +77,7 @@ input[type=range]{accent-color:var(--gold)}
 .chart{margin-top:12px}.chart svg{width:100%;height:auto;display:block;overflow:visible}.chart text{font:11px "Noto Sans",sans-serif;fill:var(--mut)}.chart .cl{fill:var(--ink);font-weight:600}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;transform:rotate(45deg);margin-right:6px}
 .hint{margin:6px 0 0;font-size:12px;color:var(--mut);text-align:center}
-@media(max-width:1000px) and (orientation:portrait){.stage{grid-template-columns:1fr;height:auto;gap:14px}.fig3d{position:sticky;top:0;height:52vh;z-index:2}.side{overflow:visible}.leaders{display:none}.chap .hd{top:52vh}.rplay{max-width:calc(100% - 24px)}.ctl{top:auto;bottom:56px}}
+@media (max-height:600px){.rday em,.rday small,.rleg,.rtrk{display:none}.stage{grid-template-columns:minmax(0,1fr) clamp(240px,34vw,360px);gap:16px;height:calc(100svh - 44px)}.topbar{height:30px}.topbar h1{font-size:17px}.topbar .down,.hint{display:none}.rplay{max-width:62%;padding:4px 8px}.rday{font-size:11px}.leg3d{display:none}.rng{display:none}.ctl button,.wkbar button{min-height:28px;font-size:12px;padding:2px 9px}.hud{display:none}.chap .big{font-size:22px}.chap p{font-size:13px}.leaders{display:none}}
 @media (max-height:600px){.rleg,.rtrk{display:none}.topbar p{display:none}}
 /* hero */
 .hero h2{font-size:clamp(24px,3.2vw,40px);max-width:28ch}
@@ -115,9 +115,15 @@ table.cm th{font-weight:600;color:var(--mut)}
 .leaflet-container{font:inherit;background:#141829}
 .leaflet-tooltip{background:#22283f;color:#ece5d8;border:1px solid #d3bc8e}
 footer{border-top:1px solid var(--line)}
+#rotate{display:none;position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 30%,#2b3360,#0f1222);color:var(--ink);place-items:center;text-align:center;padding:28px}
+#rotate .ph{width:54px;height:90px;border:3px solid var(--gold);border-radius:10px;margin:0 auto 22px;animation:rot 2.2s ease-in-out infinite}
+@keyframes rot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+#rotate h2{justify-content:center;font-size:22px}#rotate h2::before{display:none}#rotate p{color:var(--mut);font-size:14px;max-width:30ch;margin:10px auto 18px}
+@media (orientation:portrait) and (max-width:1000px){#rotate{display:grid}body{overflow:hidden}}
 </style>
 </head>
 <body>
+<div id="rotate" role="dialog" aria-label="Rotate to landscape"><div><div class="ph"></div><h2>Turn your phone sideways</h2><p>The river twin is built for a landscape screen: the 3D map and the story sit side by side.</p><button id="golan">Open in landscape</button></div></div>
 <section class="first" id="twin">
 <div class="topbar"><h1>Kabacan River Water Quality Twin</h1><p>Three stations · 36 readings · 2–14 Dec 2026 · can the river supply Kabacan?</p><a class="down" href="#story">Scroll for the full data ↓</a></div>
 <div class="stage" id="stage">
@@ -197,6 +203,8 @@ footer{border-top:1px solid var(--line)}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 "use strict";
+document.getElementById("golan").onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock("landscape")}catch(e){}};
+
 // ---------- WQI ----------
 const S={pH:8.5,turbidity:5,TDS:600,DO:5,EC:900}, VI={pH:7,turbidity:0,TDS:0,DO:14.6,EC:0};
 const P=Object.keys(S); const iw=Object.fromEntries(P.map(p=>[p,1/S[p]])); const sw=P.reduce((a,p)=>a+iw[p],0); const W=Object.fromEntries(P.map(p=>[p,iw[p]/sw]));
