@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kabacan River Water Quality Twin</title>
+<meta name="description" content="Interactive 3D water-quality twin of the Kabacan River at the University of Southern Mindanao: WQI by station and week, field readings, rainfall, a WQI calculator and machine-learning results.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f7,#0b1719);--panel:light-dark(#ffffff,#112326);--ink:light-dark(#0f2226,#e6f0f0);--mut:light-dark(#506569,#93abae);--line:light-dark(#d6e1e2,#22393c);--teal:light-dark(#0b5d63,#4fb3b9);--silt:light-dark(#9a6a2f,#d9a35f);
+--c-ex:#1a9850;--c-good:#91cf60;--c-poor:#fdae61;--c-vp:#f46d43;--c-un:#a50026}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:6px}
+a{color:var(--teal)}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mut);max-width:72ch;margin:6px 0 0}
+.note{font-size:13px;color:var(--mut)}
+button,select,input{font:inherit;color:inherit}
+button{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:5px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+:focus-visible{outline:3px solid var(--silt);outline-offset:2px}
+/* 3D stage */
+.stage{position:relative;height:min(86vh,760px);min-height:460px;background:#061416;color:#e6f0f0;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%}
+.topbar{position:absolute;left:16px;top:14px;z-index:3;max-width:min(560px,70%)}
+.topbar h1{font-size:clamp(22px,3vw,36px);text-shadow:0 2px 12px #000}
+.topbar p{margin:4px 0 0;color:#bfe0e2;font-size:14px;text-shadow:0 1px 6px #000}
+.ctl{position:absolute;right:14px;top:14px;z-index:3;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:46%}
+.ctl button{background:rgba(6,20,22,.75);color:#e6f0f0;border-color:rgba(255,255,255,.2)}
+.ctl button[aria-pressed=true]{background:#f0b25f;color:#1d1206;border-color:#f0b25f}
+.wkbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;display:flex;gap:6px;align-items:center;background:rgba(6,20,22,.78);border:1px solid rgba(240,178,95,.35);border-radius:10px;padding:6px 10px;flex-wrap:wrap;justify-content:center;max-width:94%}
+.wkbar b{font-size:13px;color:#f0c58f;margin-right:4px}
+.wkbar button{background:transparent;color:#e6f0f0;border-color:rgba(255,255,255,.25);min-height:32px}
+.wkbar button[aria-pressed=true]{background:#f0b25f;color:#1d1206;border-color:#f0b25f}
+.leg3d{position:absolute;left:14px;bottom:16px;z-index:3;background:rgba(6,20,22,.78);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.6}
+.leg3d i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.rng{position:absolute;right:14px;bottom:16px;z-index:3;background:rgba(6,20,22,.78);border-radius:8px;padding:6px 10px;font-size:12px;display:flex;gap:8px;align-items:center}
+.hud{position:absolute;right:14px;top:60px;z-index:3;font-size:12px;color:#bfe0e2;background:rgba(6,20,22,.6);padding:3px 8px;border-radius:6px}
+.pin{position:absolute;z-index:2;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;background:rgba(6,20,22,.86);border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:3px 7px;font:600 12px/1.25 "Public Sans",sans-serif;color:#fff;white-space:nowrap}
+.pin small{display:block;font-weight:500;color:#cfe3e4}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#bfe0e2;z-index:1}
+/* hero */
+.hero h2{font-size:clamp(26px,3.6vw,44px);max-width:24ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{display:block;font:800 clamp(26px,3vw,34px)/1 Archivo,sans-serif;color:var(--teal)}
+.kpi span{font-size:13px;color:var(--mut)}
+/* map section */
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:14px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+#map{height:480px;border-radius:12px;border:1px solid var(--line)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.prow{display:grid;grid-template-columns:92px 1fr 70px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.pbar{position:relative;height:12px;background:light-dark(#e8eeef,#1a3134);border-radius:6px;overflow:hidden}
+.pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.pbar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;color:#fff}
+/* chart */
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:14px}
+.fig svg{width:100%;height:auto;display:block}
+.fig text{fill:var(--mut);font-size:12px}
+/* calculator */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:14px}
+@media (max-width:860px){.calc{grid-template-columns:1fr}}
+.sl{display:grid;grid-template-columns:110px 1fr 74px;gap:10px;align-items:center;margin:10px 0;font-size:14px}
+.sl input{width:100%}
+.out b.big{font:800 54px/1 Archivo,sans-serif}
+.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.stack i{display:block;height:100%}
+/* ML */
+.ml{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px}
+table.cm{border-collapse:collapse;font-size:13px;margin-top:6px}
+table.cm td,table.cm th{border:1px solid var(--line);padding:6px 9px;text-align:center}
+table.cm th{font-weight:600;color:var(--mut)}
+.leaflet-container{font:inherit}
+footer{border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<section class="stage" id="stage" aria-label="3D water-quality twin">
+ <div class="load" id="load">Building terrain…</div>
+ <div class="topbar"><h1>Kabacan River Water Quality Twin</h1><p>WQI at three stations beside the University of Southern Mindanao · weeks 1–3 of 8 (2–14 Dec 2026)</p></div>
+ <div class="ctl"><button id="v-over">Catchment</button><button id="v-stn" aria-pressed="true">Stations</button><button id="v-spin" aria-pressed="false">Rotate</button></div>
+ <div class="hud" id="hud">Drag to orbit · scroll to zoom</div>
+ <div class="leg3d" id="leg3d"></div>
+ <div class="wkbar" role="group" aria-label="Sampling week"><b>Column height = WQI</b></div>
+ <div class="rng"><span>Relief ×</span><input type="range" id="exag" min="1" max="6" step="0.5" value="3" aria-label="Relief exaggeration"><b id="exv">3</b></div>
+</section>
+
+<header class="band hero"><div class="wrap">
+ <p class="note">Undergraduate thesis · BS Civil Engineering · University of Southern Mindanao</p>
+ <h2>Every reading broke the turbidity limit: the Kabacan River needs treatment before USM can use it</h2>
+ <p class="lede">Thirty-six field readings at three stations put the river in the <b>Poor</b> class in week 1 and <b>Very poor</b> after the early-December rains, with the station beside the proposed intake reaching <b>Unsuitable</b> on 14 December. Turbidity alone makes up 80–86% of the index; pH, TDS, EC and dissolved oxygen are within their limits.</p>
+ <div class="kpis" id="kpis"></div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Stations, week by week</h2>
+ <p class="lede">The river flows west: S1 is upstream at a road crossing, S2 is beside the campus, S3 is downstream. Pick a week, then click a station to compare each parameter with its limit.</p>
+ <div class="grid2">
+  <div id="map" role="region" aria-label="Station map"></div>
+  <div class="card">
+   <div class="seg" id="mapweeks" role="group" aria-label="Week"></div>
+   <div id="stcard" style="margin-top:12px"><h3>Click a station</h3><p class="note">Bars show the weekly mean; the black tick is the drinking-water limit (for DO, the minimum).</p></div>
+   <p class="note" style="margin-top:10px">Satellite overlays: Copernicus Sentinel-2 true colour on 1, 8 and 11 Dec 2026, toggled from the map's layer control.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Rain on the upper catchment, then muddy water downstream</h2>
+ <p class="lede">Daily rain over the upper catchment (Mt. Apo slopes, ≥700 m) and at the stations, with the turbidity of every field reading on the sampling days. Hover a bar or dot for its value.</p>
+ <div class="fig"><svg id="chart" role="img" aria-label="Daily rainfall bars and turbidity readings per station"></svg></div>
+ <p class="note" id="chartnote">Rain: Open-Meteo forecast archive. Turbidity: portable turbidimeter (week 1 reading 5: laboratory).</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>WQI calculator: what would it take to reach "Good"?</h2>
+ <p class="lede">The same weighted arithmetic WQI used in the thesis (PNSDW 2017 and DAO 2016-08 limits). Start from a measured station-week and move the sliders.</p>
+ <div class="calc">
+  <div class="card"><div class="seg" id="presets" role="group" aria-label="Start from"></div><div id="sliders"></div></div>
+  <div class="card out" aria-live="polite"><p class="note">Water Quality Index</p><b class="big" id="wqiv">–</b> <span class="badge" id="wqic"></span>
+   <p class="note" style="margin-top:12px">Share of the index from each parameter</p><div class="stack" id="stack"></div><div class="note" id="stackleg"></div>
+   <p id="need" style="margin-top:12px"></p>
+   <p class="note">Classes: ≤50 Excellent · ≤100 Good · ≤200 Poor · ≤300 Very poor · &gt;300 Unsuitable. Weights ∝ 1/limit: turbidity 0.384, DO 0.384, pH 0.226, TDS 0.003, EC 0.002.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Can a model tell the class without a turbidimeter?</h2>
+ <p class="lede">Decision Tree and Random Forest, each reading predicted by a model that never saw its sampling day (nested leave-one-day-out, n = 36). With turbidity the tree is right 33 times out of 36, exactly like a two-split turbidity rule. Without turbidity, no model beats guessing.</p>
+ <div class="ml">
+  <div class="card"><h3>Accuracy and 95% day-bootstrap interval</h3><svg id="mlplot" role="img" aria-label="Model accuracy with intervals"></svg></div>
+  <div class="card"><h3>Decision Tree, all five parameters</h3><div id="cmA"></div><h3 style="margin-top:14px">Decision Tree, no turbidity</h3><div id="cmB"></div></div>
+ </div>
+ <p class="note" style="margin-top:10px">Preliminary: four sampling days. The test is repeated after week 8 (about 24 sampling days).</p>
+</div></section>
+
+<footer class="band"><div class="wrap">
+ <h2>Methods and data</h2>
+ <p class="lede">pH, EC, TDS, DO and temperature with portable meters, turbidity with a portable turbidimeter; 5 readings per station per week over 3 days (AM/PM). WQI = Σ wᵢqᵢ with qᵢ = 100·|Vᵢ − V<sub>ideal</sub>| / |Sᵢ − V<sub>ideal</sub>| (ideal pH 7, DO 14.6 mg/L). Catchment and stream order from SuperMap iDesktopX hydrology on the Copernicus GLO-30 DEM. S1 had no mobile signal; its position is the road crossing identified on satellite imagery.</p>
+ <p class="note">Data and code: <a href="https://github.com/monteropeterdominic-arch/Kabacan-River-WQI">github.com/monteropeterdominic-arch/Kabacan-River-WQI</a> · Peter Dominic C. Montero, Department of Civil Engineering, USM · Credits: Copernicus DEM GLO-30 and Sentinel-2 (ESA); Sentinel-2 cloudless 2023 by EOX IT Services GmbH (CC BY-NC-SA 4.0); Open-Meteo; Esri World Imagery; © OpenStreetMap contributors. 3D with three.js, map with Leaflet.</p>
+</div></footer>
+
+<script src="data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+"use strict";
+// ---------- WQI ----------
+const S={pH:8.5,turbidity:5,TDS:600,DO:5,EC:900}, VI={pH:7,turbidity:0,TDS:0,DO:14.6,EC:0};
+const P=Object.keys(S); const iw=Object.fromEntries(P.map(p=>[p,1/S[p]])); const sw=P.reduce((a,p)=>a+iw[p],0); const W=Object.fromEntries(P.map(p=>[p,iw[p]/sw]));
+const q=(p,v)=>Math.abs(v-VI[p])/Math.abs(S[p]-VI[p])*100;
+const wqi=o=>P.reduce((a,p)=>a+W[p]*q(p,o[p]),0);
+const CLS=[[50,"Excellent","#1a9850"],[100,"Good","#91cf60"],[200,"Poor","#fdae61"],[300,"Very poor","#f46d43"],[1e9,"Unsuitable","#a50026"]];
+const cls=v=>CLS.find(c=>v<=c[0]); const ccol=n=>(CLS.find(c=>c[1]===n)||CLS[4])[2];
+const PCOL={turbidity:"#a8733c",DO:"#3f8fd2",pH:"#7b6bd6",TDS:"#7fb069",EC:"#c9b458"};
+const PLAB={pH:"pH",turbidity:"Turbidity",TDS:"TDS",DO:"DO",EC:"EC"}, UNIT={pH:"",turbidity:"NTU",TDS:"mg/L",DO:"mg/L",EC:"µS/cm"};
+const ST=DATA.stations, WK=DATA.weeks; const wk=(w,s)=>WK.find(r=>r.week===w&&r.station===s);
+let WEEK=3;
+// ---------- KPIs ----------
+(()=>{const r=DATA.readings,t=r.map(x=>x.turb),w=WK.map(x=>x.WQI);
+ const k=[[r.length,"field readings at 3 stations"],[`${Math.min(...t).toFixed(1)}–${Math.max(...t).toFixed(1)}`,"NTU turbidity (limit 5 NTU)"],[`${Math.min(...w).toFixed(0)}–${Math.max(...w).toFixed(0)}`,"weekly WQI (Good ≤ 100)"],["≈ 8 NTU","turbidity needed for a Good WQI"]];
+ document.getElementById("kpis").innerHTML=k.map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("")})();
+
+// ---------- 3D ----------
+const X0=124.80,X1=125.34,Y0=6.95,Y1=7.22,WKM=59.6,HKM=29.9,CW=2048,CH=1024;
+const wx=lon=>(lon-X0)/(X1-X0)*WKM-WKM/2, wz=lat=>-((lat-Y0)/(Y1-Y0)*HKM-HKM/2);
+const cx=lon=>(lon-X0)/(X1-X0)*CW, cy=lat=>(Y1-lat)/(Y1-Y0)*CH;
+const stage=document.getElementById("stage"), load=document.getElementById("load");
+document.getElementById("leg3d").innerHTML="<b>WQI class</b><br>"+CLS.slice(2).map(c=>`<i style="background:${c[2]}"></i>${c[1]}`).join("<br>")+`<br><i style="background:#ffd400"></i>Catchment above S3`;
+const wkbar=document.querySelector(".wkbar");
+[1,2,3].forEach(w=>{const b=document.createElement("button");b.textContent=`Week ${w}`;b.dataset.w=w;b.setAttribute("aria-pressed",w===WEEK);wkbar.appendChild(b)});
+const setWeekCbs=[];
+function setWeek(w){WEEK=w;document.querySelectorAll(".wkbar button,#mapweeks button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.w===w));setWeekCbs.forEach(f=>f(w))}
+wkbar.addEventListener("click",e=>{const b=e.target.closest("button");if(b)setWeek(+b.dataset.w)});
+if(!window.THREE||!THREE.OrbitControls){load.textContent="3D needs WebGL and could not start here."}
+else{
+ const img=src=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
+ const js=src=>fetch(src).then(r=>r.json()).catch(()=>null);
+ Promise.all([img("dem_rg.png"),img("base_s2_2023.jpg"),img("hillshade.png"),js("catchment.geojson"),js("streams_strahler.json"),js("river.geojson")]).then(build);
+ function build([dem,sat,hill,catchm,streams,river]){
+  if(!dem){load.textContent="Elevation data missing.";return}
+  const c=document.createElement("canvas");c.width=dem.width;c.height=dem.height;const g=c.getContext("2d");g.drawImage(dem,0,0);
+  const px=g.getImageData(0,0,c.width,c.height).data,DW=c.width,DH=c.height;
+  const elev=(i,j)=>{const k=(j*DW+i)*4;return px[k]*256+px[k+1]};
+  const elevAt=(lon,lat)=>elev(Math.max(0,Math.min(DW-1,Math.round((lon-X0)/(X1-X0)*(DW-1)))),Math.max(0,Math.min(DH-1,Math.round((Y1-lat)/(Y1-Y0)*(DH-1)))));
+  const NX=360,NY=180,geo=new THREE.PlaneGeometry(WKM,HKM,NX-1,NY-1);geo.rotateX(-Math.PI/2);
+  const H=new Float32Array(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)H[j*NX+i]=elev(Math.round(i*(DW-1)/(NX-1)),Math.round(j*(DH-1)/(NY-1)));
+  const pos=geo.attributes.position;let ex=3;
+  const tc=document.createElement("canvas");tc.width=CW;tc.height=CH;const t=tc.getContext("2d");
+  const tex=new THREE.CanvasTexture(tc);tex.anisotropy=4;
+  const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));stage.insertBefore(R.domElement,stage.firstChild);
+  const SC=new THREE.Scene();SC.fog=new THREE.Fog(0x061416,60,140);
+  const cam=new THREE.PerspectiveCamera(45,1,0.05,400);
+  const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.47;ctl.minDistance=1.2;ctl.maxDistance=110;
+  SC.add(new THREE.AmbientLight(0xffffff,0.62));const sun=new THREE.DirectionalLight(0xffffff,0.75);sun.position.set(-30,40,-20);SC.add(sun);
+  SC.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex})));
+  const skirt=new THREE.Mesh(new THREE.BoxGeometry(WKM,0.6,HKM),new THREE.MeshLambertMaterial({color:0x163236}));skirt.position.y=-0.31;SC.add(skirt);
+  // texture
+  const line=(cs,w,col)=>{if(!cs||cs.length<2)return;t.strokeStyle=col;t.lineWidth=w;t.beginPath();cs.forEach((p,i)=>i?t.lineTo(cx(p[0]),cy(p[1])):t.moveTo(cx(p[0]),cy(p[1])));t.stroke()};
+  (function paint(){
+   t.fillStyle="#1b2b2c";t.fillRect(0,0,CW,CH);const sx=Math.round(cx(125.249));
+   if(sat){t.fillStyle="#4d6b45";t.fillRect(sx,0,CW-sx,CH);t.drawImage(sat,0,0,sat.width*(125.249-X0)/(X1-X0),sat.height,0,0,sx,CH)}
+   if(hill){t.globalAlpha=0.35;t.drawImage(hill,0,0,CW,CH);t.globalAlpha=0.9;t.drawImage(hill,hill.width*(125.249-X0)/(X1-X0),0,hill.width*(X1-125.249)/(X1-X0),hill.height,sx,0,CW-sx,CH);t.globalAlpha=1}
+   t.lineJoin="round";t.lineCap="round";
+   if(streams)streams.forEach(s=>line(s.c,[0,0.8,1.3,2.1,3.2][s.o]||1,"rgba(120,200,255,.9)"));
+   if(river)river.features.forEach(f=>{const g=f.geometry;(g.type==="LineString"?[g.coordinates]:g.coordinates).forEach(c=>line(c,2.6,"#2f8cff"))});
+   if(catchm)catchm.features.forEach(f=>{const g=f.geometry;(g.type==="Polygon"?[g.coordinates]:g.coordinates).forEach(p=>line(p[0],2.2,"#ffd400"))});
+   tex.needsUpdate=true})();
+  // station columns
+  const cols=ST.map(s=>{
+   const m=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.085,1,20),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x222222}));SC.add(m);
+   const cap=new THREE.Mesh(new THREE.SphereGeometry(0.11,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));SC.add(cap);
+   const el=document.createElement("div");el.className="pin";stage.appendChild(el);el.onclick=()=>{document.getElementById("map").scrollIntoView({behavior:"smooth"});pick(s.id)};
+   return{s,m,cap,el}});
+  const HSCALE=1/320; // 1 scene unit per 320 WQI points
+  function place(){cols.forEach(o=>{const r=wk(WEEK,o.s.id),h=Math.max(0.05,r.WQI*HSCALE),y0=elevAt(o.s.lon,o.s.lat)/1000*ex;
+   o.m.scale.y=h;o.m.position.set(wx(o.s.lon),y0+h/2,wz(o.s.lat));o.cap.position.set(wx(o.s.lon),y0+h,wz(o.s.lat));
+   const col=new THREE.Color(ccol(r.WQI_class));o.m.material.color=col;o.cap.material.color=col;
+   o.el.innerHTML=`${o.s.id} · WQI ${r.WQI.toFixed(0)}<small>${r.WQI_class} · ${r.turbidity.toFixed(1)} NTU</small>`;o.top=new THREE.Vector3(wx(o.s.lon),y0+h+0.08,wz(o.s.lat))})}
+  const setEx=e=>{ex=e;for(let k=0;k<pos.count;k++)pos.setY(k,H[k]/1000*ex);pos.needsUpdate=true;geo.computeVertexNormals();place()};
+  setEx(3);setWeekCbs.push(place);
+  document.getElementById("exag").oninput=e=>{document.getElementById("exv").textContent=e.target.value;setEx(+e.target.value)};
+  // views
+  const mid={lon:124.848,lat:7.118};
+  const views={stn:{p:[wx(mid.lon)+0.6,3.6,wz(mid.lat)+6.2],t:[wx(mid.lon),0.5,wz(mid.lat)]},over:{p:[6,30,34],t:[0,0,0]}};
+  let fly=null;const go=k=>{const v=views[k];fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...v.p),t1:new THREE.Vector3(...v.t),s:performance.now()};
+   document.getElementById("v-stn").setAttribute("aria-pressed",k==="stn");document.getElementById("v-over").setAttribute("aria-pressed",k==="over")};
+  cam.position.set(...views.stn.p);ctl.target.set(...views.stn.t);
+  document.getElementById("v-stn").onclick=()=>go("stn");document.getElementById("v-over").onclick=()=>go("over");
+  const spin=document.getElementById("v-spin");spin.onclick=()=>{const on=spin.getAttribute("aria-pressed")!=="true";spin.setAttribute("aria-pressed",on);ctl.autoRotate=on;ctl.autoRotateSpeed=0.6};
+  // hover elevation
+  const ray=new THREE.Raycaster(),mv=new THREE.Vector2(),hud=document.getElementById("hud");
+  R.domElement.addEventListener("pointermove",e=>{const b=R.domElement.getBoundingClientRect();mv.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObject(SC.children[2])[0];
+   if(h){const lon=X0+(h.point.x+WKM/2)/WKM*(X1-X0),lat=Y0+(-h.point.z+HKM/2)/HKM*(Y1-Y0);hud.textContent=`${lat.toFixed(4)}°N ${lon.toFixed(4)}°E · ${elevAt(lon,lat)} m`}});
+  function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  addEventListener("resize",size);size();load.remove();
+  const v=new THREE.Vector3();
+  (function loop(now){requestAnimationFrame(loop);
+   if(fly){const k=Math.min(1,(now-fly.s)/1400),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1)fly=null}
+   ctl.update();R.render(SC,cam);
+   const w=stage.clientWidth,h=stage.clientHeight;
+   cols.forEach((o,i)=>{v.copy(o.top).project(cam);const vis=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1;o.el.style.display=vis?"":"none";
+    o.el.style.left=((v.x+1)/2*w)+"px";o.el.style.top=((1-v.y)/2*h-4-i*0)+"px"})})(performance.now());
+ }
+}
+
+// ---------- map ----------
+const map=L.map("map",{scrollWheelZoom:false}).setView([7.1185,124.849],14);
+const esri=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Esri World Imagery"}).addTo(map);
+const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
+const ZB=[[7.104,124.825],[7.130,124.862]];
+const s2={"Sentinel-2, 1 Dec 2026":L.imageOverlay("s2_20261201.jpg",ZB,{opacity:.95}),"Sentinel-2, 8 Dec 2026":L.imageOverlay("s2_20261208.jpg",ZB,{opacity:.95}),"Sentinel-2, 11 Dec 2026":L.imageOverlay("s2_20261211.jpg",ZB,{opacity:.95})};
+fetch("river.geojson").then(r=>r.json()).then(g=>L.geoJSON(g,{style:{color:"#2f8cff",weight:3,opacity:.8}}).addTo(map)).catch(()=>{});
+L.control.layers({"Satellite (Esri)":esri,"Street map":osm},s2,{collapsed:true}).addTo(map);
+L.control.scale({imperial:false}).addTo(map);
+const mk={};
+ST.forEach(s=>{mk[s.id]=L.circleMarker([s.lat,s.lon],{radius:11,weight:2,color:"#fff",fillOpacity:.95}).addTo(map).on("click",()=>pick(s.id));
+ mk[s.id].bindTooltip(s.id,{permanent:true,direction:"right",offset:[10,0],className:""})});
+const mw=document.getElementById("mapweeks");[1,2,3].forEach(w=>{const b=document.createElement("button");b.textContent=`Week ${w}`;b.dataset.w=w;b.setAttribute("aria-pressed",w===WEEK);mw.appendChild(b)});
+mw.addEventListener("click",e=>{const b=e.target.closest("button");if(b)setWeek(+b.dataset.w)});
+let PICK="S2";
+function colorMarkers(){ST.forEach(s=>{const r=wk(WEEK,s.id);mk[s.id].setStyle({fillColor:ccol(r.WQI_class)});mk[s.id].setTooltipContent(`${s.id} · ${r.WQI.toFixed(0)}`)})}
+const LIM={pH:[6.5,8.5],turbidity:5,TDS:600,DO:5,EC:900}, MAXV={pH:9,turbidity:80,TDS:700,DO:9,EC:1000};
+function pick(id){PICK=id;const s=ST.find(x=>x.id===id),r=wk(WEEK,id);
+ const rows=P.map(p=>{const v=r[p],lim=Array.isArray(LIM[p])?LIM[p][1]:LIM[p],bad=p==="DO"?v<lim:p==="pH"?(v<6.5||v>8.5):v>lim;
+  return `<div class="prow"><span>${PLAB[p]}</span><div class="pbar"><i style="width:${Math.min(100,v/MAXV[p]*100)}%;background:${bad?"#d7301f":"#2a9d8f"}"></i><s style="left:${lim/MAXV[p]*100}%"></s></div><span>${v.toFixed(p==="pH"?2:1)} ${UNIT[p]}</span></div>`}).join("");
+ document.getElementById("stcard").innerHTML=`<h3>${s.id} · ${s.name}</h3><p style="margin:6px 0"><span class="badge" style="background:${ccol(r.WQI_class)}">${r.WQI_class}</span> WQI <b>${r.WQI.toFixed(1)}</b> · week ${WEEK} mean of ${r.n} readings</p>${rows}<p class="note">${s.lat.toFixed(5)}°N, ${s.lon.toFixed(5)}°E · water ${r.temp.toFixed(1)} °C</p>`}
+setWeekCbs.push(()=>{colorMarkers();pick(PICK)});colorMarkers();pick("S2");
+
+// ---------- timeline chart ----------
+(function chart(){
+ const svg=document.getElementById("chart"),Wd=1100,Ht=360,L0=56,R0=56,T0=16,B0=44,iw=Wd-L0-R0;svg.setAttribute("viewBox",`0 0 ${Wd} ${Ht}`);
+ const days=DATA.rain.map(r=>r.d),n=days.length,bw=iw/n,X=i=>L0+i*bw+bw/2,di=d=>days.indexOf(d);
+ const rmax=Math.max(...DATA.rain.map(r=>r.up))*1.1,tmax=80,y1=T0,h1=110,y2=T0+h1+30,h2=Ht-B0-y2;
+ const SC={S1:"#1b9e77",S2:"#d95f02",S3:"#7570b3"};let s="";
+ s+=`<text x="${L0-8}" y="${y1+10}" text-anchor="end">${Math.round(rmax)} mm</text><text x="${L0-8}" y="${y1+h1}" text-anchor="end">0</text>`;
+ DATA.rain.forEach((r,i)=>{const h=r.up/rmax*h1;s+=`<rect x="${L0+i*bw+2}" y="${y1+h1-h}" width="${bw-4}" height="${h}" fill="#4f9fd6"><title>${r.d}: ${r.up} mm upper catchment, ${r.st} mm at the stations</title></rect>`});
+ s+=`<line x1="${L0}" x2="${L0+iw}" y1="${y1+h1}" y2="${y1+h1}" stroke="currentColor" opacity=".3"/><text x="${L0}" y="${y1+h1+14}">Daily rain, upper catchment</text>`;
+ [0,20,40,60,80].forEach(v=>{const y=y2+h2-v/tmax*h2;s+=`<line x1="${L0}" x2="${L0+iw}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${L0-8}" y="${y+4}" text-anchor="end">${v}</text>`});
+ const yl=y2+h2-5/tmax*h2;s+=`<line x1="${L0}" x2="${L0+iw}" y1="${yl}" y2="${yl}" stroke="#d7301f" stroke-dasharray="5 4"/><text x="${L0+iw+4}" y="${yl+4}" fill="#d7301f" style="fill:#d7301f">5 NTU</text>`;
+ s+=`<text transform="translate(16 ${y2+h2/2}) rotate(-90)" text-anchor="middle">Turbidity (NTU)</text>`;
+ const off={S1:-0.22,S2:0,S3:0.22};
+ DATA.readings.forEach(r=>{const i=di(r.date);if(i<0)return;const x=X(i)+off[r.st]*bw*2,y=y2+h2-Math.min(r.turb,tmax)/tmax*h2;
+  s+=`<circle cx="${x}" cy="${y}" r="5" fill="${SC[r.st]}" stroke="#fff" stroke-width="1"><title>${r.st} ${r.date} ${r.time}: ${r.turb} NTU, WQI ${r.wqi} (${r.cls})</title></circle>`});
+ let lastL=-9;days.forEach((d,i)=>{const smp=DATA.readings.some(r=>r.date===d);if((i%3===0||smp)&&i-lastL>=2){s+=`<text x="${X(i)}" y="${Ht-B0+16}" text-anchor="middle"${smp?' style="font-weight:600"':''}>${d.slice(5).replace("-","/")}</text>`;lastL=i}});
+ Object.entries(SC).forEach(([k,c],i)=>s+=`<circle cx="${L0+10+i*90}" cy="${Ht-10}" r="5" fill="${c}"/><text x="${L0+20+i*90}" y="${Ht-6}">${k}</text>`);
+ svg.innerHTML=s})();
+
+// ---------- calculator ----------
+(function calc(){
+ const box=document.getElementById("sliders"),pre=document.getElementById("presets"),RNG={pH:[6,9,0.01],turbidity:[0,80,0.1],TDS:[0,700,1],DO:[2,10,0.05],EC:[0,1000,1]};
+ const val={};
+ box.innerHTML=P.map(p=>`<div class="sl"><label for="s-${p}">${PLAB[p]} <span class="note">${UNIT[p]}</span></label><input type="range" id="s-${p}" min="${RNG[p][0]}" max="${RNG[p][1]}" step="${RNG[p][2]}"><output id="o-${p}"></output></div>`).join("");
+ const presets=WK.map(r=>({l:`${r.station} W${r.week}`,r}));
+ pre.innerHTML=presets.map((x,i)=>`<button data-i="${i}" aria-pressed="false">${x.l}</button>`).join("");
+ function set(o){P.forEach(p=>{val[p]=o[p];document.getElementById("s-"+p).value=o[p]});upd()}
+ function upd(){P.forEach(p=>document.getElementById("o-"+p).textContent=(+val[p]).toFixed(p==="pH"?2:1));
+  const v=wqi(val),c=cls(v);document.getElementById("wqiv").textContent=v.toFixed(1);const b=document.getElementById("wqic");b.textContent=c[1];b.style.background=c[2];
+  const part=P.map(p=>[p,W[p]*q(p,val[p])]),tot=part.reduce((a,x)=>a+x[1],0);
+  document.getElementById("stack").innerHTML=part.map(([p,x])=>`<i title="${PLAB[p]} ${(x/tot*100).toFixed(1)}%" style="width:${x/tot*100}%;background:${PCOL[p]}"></i>`).join("");
+  document.getElementById("stackleg").innerHTML=part.map(([p,x])=>`<span style="color:${PCOL[p]}">■</span> ${PLAB[p]} ${(x/tot*100).toFixed(0)}%`).join(" · ");
+  // turbidity giving WQI = 100 with the others fixed
+  const other=P.filter(p=>p!=="turbidity").reduce((a,p)=>a+W[p]*q(p,val[p]),0),tg=(100-other)/W.turbidity/100*S.turbidity;
+  document.getElementById("need").innerHTML=tg>0?`With the other four parameters as set, turbidity must be at most <b>${tg.toFixed(1)} NTU</b> for a Good WQI (≤ 100).`:"Even clear water would not reach Good with the other parameters as set."}
+ P.forEach(p=>document.getElementById("s-"+p).addEventListener("input",e=>{val[p]=+e.target.value;pre.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed","false"));upd()}));
+ pre.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;pre.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));set(presets[+b.dataset.i].r)});
+ const first=pre.querySelector('button[data-i="7"]');first.setAttribute("aria-pressed","true");set(presets[7].r)})();
+
+// ---------- ML ----------
+(function ml(){
+ const svg=document.getElementById("mlplot"),Wd=520,Ht=240,L0=190,iw=Wd-L0-50;svg.setAttribute("viewBox",`0 0 ${Wd} ${Ht}`);
+ const order=[["Majority class","–","Majority-class guess"],["Turbidity only","A","Turbidity rule (2 splits)"],["Decision Tree","A","Decision Tree, 5 parameters"],["Random Forest","A","Random Forest, 5 parameters"],["Decision Tree","B","Decision Tree, no turbidity"],["Random Forest","B","Random Forest, no turbidity"]];
+ const X=v=>L0+v*iw;let s="";
+ [0,.25,.5,.75,1].forEach(v=>s+=`<line x1="${X(v)}" x2="${X(v)}" y1="10" y2="${Ht-30}" stroke="currentColor" opacity=".08"/><text x="${X(v)}" y="${Ht-14}" text-anchor="middle" style="fill:var(--mut);font-size:12px">${v}</text>`);
+ s+=`<line x1="${X(DATA.chance)}" x2="${X(DATA.chance)}" y1="10" y2="${Ht-30}" stroke="#777" stroke-dasharray="4 3"/><text x="${X(DATA.chance)+4}" y="${Ht-34}" style="fill:var(--mut);font-size:11px">proportional guess</text>`;
+ order.forEach(([m,st,lab],i)=>{const r=DATA.ml.find(x=>x.model===m&&x.set===st);if(!r)return;const y=24+i*34,col=m==="Majority class"||m==="Turbidity only"?"#888":st==="A"?"#1f5fa8":"#c0632b";
+  s+=`<text x="${L0-8}" y="${y+4}" text-anchor="end" style="fill:var(--ink);font-size:12px">${lab}</text><line x1="${X(r.boot_lo)}" x2="${X(r.boot_hi)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2"/><circle cx="${X(r.acc)}" cy="${y}" r="5" fill="${col}"/><text x="${X(r.boot_hi)+6}" y="${y+4}" style="fill:${col};font-size:12px">${r.acc.toFixed(2)}</text>`});
+ svg.innerHTML=s;
+ const lab=["Poor","Very poor","Unsuitable"];
+ const cm=(k,id)=>{const m=DATA.cm[k];document.getElementById(id).innerHTML=`<table class="cm"><tr><th>Actual \\ predicted</th>${lab.map(l=>`<th>${l}</th>`).join("")}</tr>${m.map((row,i)=>`<tr><th>${lab[i]}</th>${row.map((v,j)=>`<td style="background:${i===j&&v?"rgba(31,95,168,"+Math.min(.85,v/18)+")":""};color:${i===j&&v>8?"#fff":""}">${v}</td>`).join("")}</tr>`).join("")}</table>`};
+ cm("Decision Tree|A","cmA");cm("Decision Tree|B","cmB")})();
+</script>
+</body>
+</html>
