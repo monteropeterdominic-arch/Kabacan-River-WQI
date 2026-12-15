@@ -7,96 +7,97 @@
 <meta name="claude:search" content="An interactive 3D water-quality twin of a river beside a university campus. Viewers orbit a terrain model with colored columns showing the water quality index at three sampling stations per week, explore a station map, a rainfall and turbidity timeline, a WQI calculator with sliders, and machine-learning results. Like a river monitoring dashboard or digital twin.">
 <meta name="description" content="Interactive 3D water-quality twin of the Kabacan River at the University of Southern Mindanao: WQI by station and week, field readings, rainfall, a WQI calculator and machine-learning results.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5/600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/marcellus@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito-sans@5/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito-sans@5/800.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/500.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/marcellus@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito-sans@5/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito-sans@5/800.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/500.css">
 <style>
-/* Teyvat-inspired palette: night-indigo panels, parchment text, gold trim, elemental accents */
-:root{color-scheme:dark;--bg:#141829;--deep:#0f1222;--panel:#22283f;--panel2:#2b3250;--ink:#ece5d8;--mut:#b4ab98;--line:rgba(211,188,142,.28);--gold:#d3bc8e;--gold2:#f3d58b;--teal:#f3d58b;--silt:#e2a64b;
---hydro:#4cc2f1;--anemo:#74c2a8;--geo:#f0b232;--pyro:#ef7a35;--electro:#b38dc1;--dendro:#a5c83b;
---c-ex:#74c2a8;--c-good:#a5c83b;--c-poor:#f0b232;--c-vp:#ef7a35;--c-un:#c4384a}
+/* Palette and type follow the team's NISAR web map: parchment cards, navy headers, thin gold rules */
+:root{color-scheme:light;--bg:#e9e3d6;--parch:#ece5d8;--card:#f6f1e6;--navy:#283044;--navy2:#1c2232;--ink:#3b4255;--mut:#5f6575;--line:#d6c8a6;--gold:#d3bc8e;--gold2:#b89a5e;
+--sky:#5aa9d6;--teal:#3fb7b0;--leaf:#4f9a4a;--sun:#e8a33a;--quake:#d0453a;--silt:#b0844a;
+--display:"Marcellus","Palatino Linotype",Georgia,serif;--body:"Nunito Sans","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#2b3360 0,transparent 60%),radial-gradient(900px 500px at 0% 30%,#1f2b4a 0,transparent 60%),var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Cinzel,"Times New Roman",serif;line-height:1.15;text-wrap:balance;margin:0;color:var(--gold2);letter-spacing:.02em}
-h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:8px;display:flex;align-items:center;gap:12px}
-h2::before{content:"";width:12px;height:12px;flex:0 0 12px;transform:rotate(45deg);border:2px solid var(--gold);background:var(--panel)}
-a{color:var(--gold2)}
-.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.2;text-wrap:balance;margin:0;color:var(--navy)}
+h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:6px}
+a{color:#2d6f96}
+.band{padding:clamp(24px,3.5vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
 .lede{color:var(--mut);max-width:72ch;margin:6px 0 0}
 .note{font-size:13px;color:var(--mut)}
+.eyebrow{font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);margin:0}
 button,select,input{font:inherit;color:inherit}
-button{min-height:36px;border-radius:999px;border:1px solid rgba(236,229,216,.5);background:#ece5d8;color:#3b4255;padding:5px 16px;cursor:pointer;font-weight:600;transition:transform .12s,box-shadow .12s}
-button:hover{box-shadow:0 0 0 2px rgba(243,213,139,.55)}
-button[aria-pressed=true]{background:linear-gradient(180deg,#ffe6a3,#d3a952);color:#3b2a10;border-color:#f3d58b;box-shadow:0 0 12px rgba(243,213,139,.45)}
-:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
-input[type=range]{accent-color:var(--gold)}
-/* ornamented panel: gold line, inner rule, diamond corners */
-.orn{position:relative;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid rgba(211,188,142,.6);border-radius:6px;box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 5px rgba(211,188,142,.22),0 10px 30px rgba(0,0,0,.35)}
-.orn::before,.orn::after{content:"";position:absolute;width:9px;height:9px;transform:rotate(45deg);background:var(--gold);z-index:6;pointer-events:none}
-.orn::before{left:-5px;top:-5px}.orn::after{right:-5px;bottom:-5px}
-/* first screen: map + story */
-.first{padding:10px 14px 6px;background:linear-gradient(180deg,#0f1222,transparent)}
-.topbar{display:flex;align-items:baseline;gap:16px;height:52px;overflow:hidden}
-.topbar h1{font-size:clamp(19px,2.3vw,30px);white-space:nowrap;text-shadow:0 0 18px rgba(243,213,139,.35)}
-.topbar p{margin:0;font-size:13.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto}
-.topbar .down{margin-left:auto;font-size:13px;white-space:nowrap;text-decoration:none;font-weight:600}
-.stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,420px);gap:40px;height:calc(100vh - 90px);height:calc(100svh - 90px);min-height:420px}
-.fig3d{height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 10%,#3a4877,#161b30 70%)}
-.fig3d canvas{display:block;width:100%;height:100%;touch-action:none;border-radius:6px}
-.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--gold);z-index:1;font-family:Cinzel,serif}
+button{min-height:34px;border-radius:999px;border:1px solid #c7b893;background:var(--card);color:var(--ink);padding:4px 13px;cursor:pointer;font:700 13px var(--body)}
+button:hover{border-color:var(--gold2)}
+button[aria-pressed=true]{background:var(--navy);color:#f2ead9;border-color:var(--navy)}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input[type=range]{accent-color:var(--navy)}
+.orn{position:relative;background:var(--parch);border-radius:8px;box-shadow:0 0 0 1px var(--navy),0 0 0 3px var(--gold),0 8px 22px rgba(20,25,40,.18)}
+/* first screen */
+.first{padding:10px 14px 6px}
+.topbar{display:flex;align-items:center;gap:16px;height:54px}
+.tbadge{background:var(--navy);color:#f2ead9;border-radius:6px;box-shadow:0 0 0 2px var(--gold);padding:4px 16px 6px;text-align:center}
+.tbadge .eyebrow{color:var(--gold);font-size:10px}
+.topbar h1{font-size:clamp(17px,1.8vw,22px);color:#f2ead9;white-space:nowrap}
+.topbar p{margin:0;font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto}
+.topbar .down{margin-left:auto;font-size:13px;white-space:nowrap;text-decoration:none;font-weight:700}
+.stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,420px);gap:28px;height:calc(100vh - 92px);height:calc(100svh - 92px);min-height:420px}
+.fig3d{height:100%;overflow:hidden;background:linear-gradient(180deg,#a9d3e6,#dfecee 60%,#ece5d8)}
+.fig3d canvas{display:block;width:100%;height:100%;touch-action:none;border-radius:8px}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--navy);z-index:1;font-family:var(--display)}
 .ctl{position:absolute;right:12px;top:12px;z-index:4;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:40%}
-.ctl button,.wkbar button{min-height:32px;font-size:13px;padding:3px 12px}
-.hud{position:absolute;right:12px;top:54px;z-index:3;font-size:12px;color:var(--mut);background:rgba(15,18,34,.7);padding:3px 9px;border-radius:999px;pointer-events:none}
-.glass{background:rgba(20,24,41,.82);border:1px solid rgba(211,188,142,.45);border-radius:6px;backdrop-filter:blur(4px)}
+.ctl button,.wkbar button{min-height:30px;font-size:12.5px;padding:3px 12px}
+.hud{position:absolute;right:12px;top:52px;z-index:3;font:500 11.5px var(--mono);color:var(--ink);background:rgba(246,241,230,.85);padding:2px 9px;border-radius:999px;pointer-events:none}
+.glass{background:rgba(246,241,230,.94);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(20,25,40,.15)}
 .leg3d{position:absolute;left:12px;bottom:12px;z-index:3;padding:8px 11px;font-size:12px;line-height:1.7;display:flex;flex-direction:column}
-.leg3d b{color:var(--gold2);font-family:Cinzel,serif;font-size:12px}
-.leg3d i{display:inline-block;width:10px;height:10px;transform:rotate(45deg);margin-right:8px}
-.wkbar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;display:flex;gap:6px;align-items:center;padding:6px 10px}
+.leg3d b{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--gold2)}
+.leg3d i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.wkbar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;display:flex;gap:6px;align-items:center;padding:5px 8px}
 .rng{position:absolute;right:12px;bottom:12px;z-index:3;padding:6px 10px;font-size:12px;display:flex;gap:8px;align-items:center}
 .rplay{position:absolute;left:12px;top:12px;z-index:4;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 11px;max-width:min(560px,58%)}
-.rplay button{flex:0 0 auto;min-height:30px;font-size:13px;padding:3px 12px}
-.rday{flex:1 1 auto;display:flex;gap:10px;align-items:baseline;font-size:12.5px;flex-wrap:wrap}.rday b{font-size:15px;color:var(--gold2);font-family:Cinzel,serif}.rday span{color:var(--mut)}.rday .sl{color:#f6c27a}.rday small{color:var(--mut);font-size:11px}
-.rday em{font-style:normal;background:var(--pyro);color:#fff;border-radius:999px;padding:0 8px;font-size:11px}
-.rleg{flex:1 0 100%;font-size:11px;color:var(--mut);display:flex;align-items:center;gap:6px}.rleg i{width:50px;height:7px;border-radius:4px;background:linear-gradient(90deg,#1a6bb8,#5cd6f5,#dba052,#663c18)}
-.rtrk{flex:1 0 100%;height:3px;background:rgba(236,229,216,.15);border-radius:2px;overflow:hidden}.rtrk i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .4s}
-.pin{position:absolute;z-index:2;transform:translate(-50%,-100%);cursor:pointer;background:rgba(20,24,41,.9);border:1px solid var(--gold);border-radius:4px;padding:3px 8px;font:600 12px/1.3 "Noto Sans",sans-serif;color:var(--ink);white-space:nowrap;box-shadow:0 0 10px rgba(0,0,0,.4)}
-.pin i{display:inline-block;width:8px;height:8px;transform:rotate(45deg);margin-right:6px}
+.rplay button{flex:0 0 auto;min-height:30px;font-size:12.5px;padding:3px 12px;background:var(--navy);color:#f2ead9;border-color:var(--navy)}
+.rday{flex:1 1 auto;display:flex;gap:10px;align-items:baseline;font-size:12.5px;flex-wrap:wrap}.rday b{font:400 16px var(--display);color:var(--navy)}.rday span{color:var(--mut)}.rday .sl{color:var(--silt);font-weight:700}.rday small{color:var(--mut);font-weight:400;font-size:11px}
+.rday em{font-style:normal;background:var(--navy);color:#f2ead9;border-radius:999px;padding:0 8px;font:500 10.5px var(--mono)}
+.rleg{flex:1 0 100%;font-size:11px;color:var(--mut);display:flex;align-items:center;gap:6px}.rleg i{width:50px;height:7px;border-radius:4px;background:linear-gradient(90deg,#2f7fb8,#7cc6e2,#c99a5c,#7a5228)}
+.rtrk{flex:1 0 100%;height:3px;background:var(--line);border-radius:2px;overflow:hidden}.rtrk i{display:block;height:100%;width:0;background:var(--navy);transition:width .4s}
+.pin{position:absolute;z-index:2;transform:translate(-50%,-100%);cursor:pointer;background:var(--card);border:1px solid var(--navy);border-radius:6px;padding:2px 8px;font:700 12px/1.3 var(--body);color:var(--ink);white-space:nowrap;box-shadow:0 2px 8px rgba(20,25,40,.25)}
+.pin i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .pin small{display:block;font-weight:500;color:var(--mut)}
-.mk{position:absolute;transform:translate(-50%,-50%) rotate(45deg);z-index:2;width:24px;height:24px;min-height:0;padding:0;border-radius:3px;background:rgba(20,24,41,.9);color:var(--gold2);border:2px solid var(--gold);font:700 12px Cinzel,serif;box-shadow:none}
-.mk.on{background:linear-gradient(135deg,#ffe6a3,#d3a952);color:#3b2a10;width:30px;height:30px;box-shadow:0 0 0 6px rgba(243,213,139,.3),0 0 18px rgba(243,213,139,.6)}
-.leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:visible;color:var(--gold2);filter:drop-shadow(0 0 2px rgba(0,0,0,.9))}
-.leaders path{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:6 4}
-.side{overflow-y:auto;overscroll-behavior:contain;padding:0 20px;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
-.chap{padding:16px 0 26px;border-bottom:1px solid var(--line);opacity:.55;transition:opacity .3s}.chap.on{opacity:1}.chap:last-child{border-bottom:0;min-height:calc(100% - 20px)}
-.chap .hd{display:flex;align-items:center;gap:14px;position:sticky;top:0;background:linear-gradient(180deg,var(--panel2) 80%,transparent);padding:14px 0 8px;margin:-10px 0 4px;z-index:1}
-.chap .n{flex:0 0 auto;display:inline-grid;place-items:center;width:26px;height:26px;transform:rotate(45deg);border:2px solid var(--gold);background:var(--panel);color:var(--gold2);font:700 12px Cinzel,serif;margin:0 4px}
-.chap .n>span,.mk>span{display:block;transform:rotate(-45deg)}
-.chap.on .n{background:linear-gradient(135deg,#ffe6a3,#d3a952);color:#3b2a10;box-shadow:0 0 12px rgba(243,213,139,.6)}
-.chap h3{font-size:18px}.chap .kick{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--hydro);font-weight:700;margin:0}
-.chap .big{font:700 28px/1.1 Cinzel,serif;color:var(--gold2);margin:8px 0 2px}.chap .bigs{font-size:13px;color:var(--mut)}
-.chap p{font-size:14.5px;margin:10px 0}.chap .src{font-size:12px;color:var(--mut);font-style:italic}
-.chart{margin-top:12px}.chart svg{width:100%;height:auto;display:block;overflow:visible}.chart text{font:11px "Noto Sans",sans-serif;fill:var(--mut)}.chart .cl{fill:var(--ink);font-weight:600}
-.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;transform:rotate(45deg);margin-right:6px}
+.mk{position:absolute;transform:translate(-50%,-50%);z-index:2;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;background:var(--card);color:var(--navy);border:2px solid var(--navy);font:800 12px var(--body)}
+.mk.on{background:var(--navy);color:#f2ead9;width:30px;height:30px;box-shadow:0 0 0 4px rgba(211,188,142,.8)}
+.leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:visible;color:var(--navy)}
+.leaders path{fill:none;stroke:currentColor;stroke-width:1.6}
+.side{overflow-y:auto;overscroll-behavior:contain;padding:0 18px;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
+.chap{padding:14px 0 24px;border-bottom:1px solid var(--line);opacity:.6;transition:opacity .3s}.chap.on{opacity:1}.chap:last-child{border-bottom:0;min-height:calc(100% - 20px)}
+.chap .hd{display:flex;align-items:center;gap:12px;position:sticky;top:0;background:var(--parch);padding:12px 0 8px;margin:-10px 0 4px;z-index:1;border-bottom:1px solid transparent}
+.chap .n{flex:0 0 auto;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--gold);background:var(--card);color:var(--navy);font:800 12px var(--body)}
+.chap.on .n{background:var(--navy);color:#f2ead9;border-color:var(--navy)}
+.chap h3{font-size:19px}.chap .kick{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);margin:0}
+.chap .big{font:400 28px/1.15 var(--display);color:var(--navy);margin:8px 0 2px}.chap .bigs{font-size:13px;color:var(--mut)}
+.chap p{font-size:14.5px;margin:10px 0}.chap .src{font-size:12px;color:var(--mut)}
+.chart{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}.chart svg{width:100%;height:auto;display:block;overflow:visible}.chart text{font:11px var(--body);fill:var(--mut)}.chart .cl{fill:var(--ink);font-weight:700}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .hint{margin:6px 0 0;font-size:12px;color:var(--mut);text-align:center}
-@media (max-height:600px){.rday em,.rday small,.rleg,.rtrk{display:none}.stage{grid-template-columns:minmax(0,1fr) clamp(240px,34vw,360px);gap:16px;height:calc(100svh - 44px)}.topbar{height:30px}.topbar h1{font-size:17px}.topbar .down,.hint{display:none}.rplay{max-width:62%;padding:4px 8px}.rday{font-size:11px}.leg3d{display:none}.rng{display:none}.ctl button,.wkbar button{min-height:28px;font-size:12px;padding:2px 9px}.hud{display:none}.chap .big{font-size:22px}.chap p{font-size:13px}.leaders{display:none}}
-@media (max-height:600px){.rleg,.rtrk{display:none}.topbar p{display:none}}
-/* hero */
-.hero h2{font-size:clamp(24px,3.2vw,40px);max-width:28ch}
-.hero h2::before{display:none}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:22px}
-.kpi{padding:16px}
-.kpi b{display:block;font:700 clamp(24px,2.8vw,32px)/1 Cinzel,serif;color:var(--gold2)}
+@media (max-height:600px){.rday em,.rday small,.rleg,.rtrk{display:none}.stage{grid-template-columns:minmax(0,1fr) clamp(240px,34vw,360px);gap:16px;height:calc(100svh - 48px)}.topbar{height:36px}.topbar p,.topbar .down,.hint,.tbadge .eyebrow{display:none}.topbar h1{font-size:16px}.rplay{max-width:62%;padding:4px 8px}.rday{font-size:11px}.leg3d,.rng,.hud,.leaders{display:none}.ctl button,.wkbar button{min-height:28px;font-size:12px;padding:2px 9px}.chap .big{font-size:22px}.chap p{font-size:13px}}
+#rotate{display:none;position:fixed;inset:0;z-index:9999;background:var(--parch);color:var(--ink);place-items:center;text-align:center;padding:28px}
+#rotate .ph{width:54px;height:90px;border:3px solid var(--navy);border-radius:10px;margin:0 auto 22px;animation:rot 2.2s ease-in-out infinite}
+@keyframes rot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+#rotate h2{font-size:22px}#rotate p{color:var(--mut);font-size:14px;max-width:30ch;margin:10px auto 18px}
+#rotate button{background:var(--navy);color:#f2ead9}
+@media (orientation:portrait) and (max-width:1000px){#rotate{display:grid}body{overflow:hidden}}
+/* hero and sections */
+.hero h2{font-size:clamp(24px,3vw,36px);max-width:30ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-top:22px}
+.kpi{padding:14px 16px}
+.kpi b{display:block;font:400 clamp(24px,2.6vw,30px)/1.1 var(--display);color:var(--navy)}
 .kpi span{font-size:13px;color:var(--mut)}
-/* map section */
 .grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-top:14px}
 @media (max-width:860px){.grid2{grid-template-columns:1fr}}
-#map{height:480px;border-radius:6px;border:1px solid rgba(211,188,142,.6)}
+#map{height:480px;border-radius:8px;box-shadow:0 0 0 1px var(--navy),0 0 0 3px var(--gold)}
 .card{padding:16px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .prow{display:grid;grid-template-columns:92px 1fr 70px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
-.pbar{position:relative;height:12px;background:#1a1f35;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.pbar{position:relative;height:12px;background:var(--card);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
 .pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
-.pbar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gold2)}
-.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#1b1b28}
+.pbar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--navy)}
+.badge{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:800;color:#fff}
 .fig{padding:12px;margin-top:14px}
 .fig svg{width:100%;height:auto;display:block}
 .fig text{fill:var(--mut);font-size:12px}
@@ -104,30 +105,24 @@ input[type=range]{accent-color:var(--gold)}
 @media (max-width:860px){.calc{grid-template-columns:1fr}}
 .sl{display:grid;grid-template-columns:110px 1fr 74px;gap:10px;align-items:center;margin:10px 0;font-size:14px}
 .sl input{width:100%}
-.out b.big{font:700 54px/1 Cinzel,serif;color:var(--gold2)}
-.stack{display:flex;height:22px;border-radius:4px;overflow:hidden;margin:10px 0 4px;border:1px solid var(--line)}
+.out b.big{font:400 52px/1 var(--display);color:var(--navy)}
+.stack{display:flex;height:20px;border-radius:4px;overflow:hidden;margin:10px 0 4px;border:1px solid var(--line)}
 .stack i{display:block;height:100%}
 .ml{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:14px}
-.ml h3{font-size:15px}
-table.cm{border-collapse:collapse;font-size:13px;margin-top:6px}
+.ml h3{font-size:16px}
+table.cm{border-collapse:collapse;font-size:13px;margin-top:6px;background:var(--card)}
 table.cm td,table.cm th{border:1px solid var(--line);padding:6px 9px;text-align:center}
-table.cm th{font-weight:600;color:var(--mut)}
-.leaflet-container{font:inherit;background:#141829}
-.leaflet-tooltip{background:#22283f;color:#ece5d8;border:1px solid #d3bc8e}
+table.cm th{font-weight:700;color:var(--mut)}
+.leaflet-container{font:inherit}
 footer{border-top:1px solid var(--line)}
-#rotate{display:none;position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 30%,#2b3360,#0f1222);color:var(--ink);place-items:center;text-align:center;padding:28px}
-#rotate .ph{width:54px;height:90px;border:3px solid var(--gold);border-radius:10px;margin:0 auto 22px;animation:rot 2.2s ease-in-out infinite}
-@keyframes rot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
-#rotate h2{justify-content:center;font-size:22px}#rotate h2::before{display:none}#rotate p{color:var(--mut);font-size:14px;max-width:30ch;margin:10px auto 18px}
-@media (orientation:portrait) and (max-width:1000px){#rotate{display:grid}body{overflow:hidden}}
 </style>
 </head>
 <body>
 <div id="rotate" role="dialog" aria-label="Rotate to landscape"><div><div class="ph"></div><h2>Turn your phone sideways</h2><p>The river twin is built for a landscape screen: the 3D map and the story sit side by side.</p><button id="golan">Open in landscape</button></div></div>
 <section class="first" id="twin">
-<div class="topbar"><h1>Kabacan River Water Quality Twin</h1><p>Three stations · 36 readings · 2–14 Dec 2026 · can the river supply Kabacan?</p><a class="down" href="#story">Scroll for the full data ↓</a></div>
+<div class="topbar"><div class="tbadge"><p class="eyebrow">USM · BSCE Thesis 2026</p><h1>Kabacan River Water Quality Twin</h1></div><p>Three stations · 36 readings · 2–14 Dec 2026 · can the river supply Kabacan?</p><a class="down" href="#story">Scroll for the full data ↓</a></div>
 <div class="stage" id="stage">
- <svg class="leaders" id="leaders" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M5 0L10 5L5 10L0 5z" fill="currentColor"/></marker></defs><path id="lead" marker-end="url(#ah)"/></svg>
+ <svg class="leaders" id="leaders" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path id="lead" marker-end="url(#ah)"/></svg>
  <div class="fig3d orn" id="fig3d" aria-label="3D water-quality twin"><div class="load" id="load">Building terrain…</div>
   <div class="rplay glass" id="rplay"><button id="rpbtn" aria-pressed="false">▶ Play 25 Nov – 14 Dec</button><div class="rday" id="rday"></div><div class="rtrk"><i id="rbar"></i></div><div class="rleg"><i></i>clear → muddy water · moving grains = sediment carried downstream</div></div>
   <div class="ctl"><button id="v-over">Catchment</button><button id="v-stn" aria-pressed="true">Stations</button><button id="v-spin" aria-pressed="false">Rotate</button></div>
@@ -138,7 +133,7 @@ footer{border-top:1px solid var(--line)}
  </div>
  <div class="side orn" id="side" tabindex="0" aria-label="The story, scroll to explore"></div>
 </div>
-<p class="hint">Scroll the story panel to fly the map · click a numbered diamond to jump · drag to orbit, wheel to zoom</p>
+<p class="hint">Scroll the story panel to fly the map · click a numbered marker to jump · drag to orbit, wheel to zoom</p>
 </section>
 
 <header class="band hero" id="story"><div class="wrap">
@@ -210,9 +205,9 @@ const S={pH:8.5,turbidity:5,TDS:600,DO:5,EC:900}, VI={pH:7,turbidity:0,TDS:0,DO:
 const P=Object.keys(S); const iw=Object.fromEntries(P.map(p=>[p,1/S[p]])); const sw=P.reduce((a,p)=>a+iw[p],0); const W=Object.fromEntries(P.map(p=>[p,iw[p]/sw]));
 const q=(p,v)=>Math.abs(v-VI[p])/Math.abs(S[p]-VI[p])*100;
 const wqi=o=>P.reduce((a,p)=>a+W[p]*q(p,o[p]),0);
-const CLS=[[50,"Excellent","#74c2a8"],[100,"Good","#a5c83b"],[200,"Poor","#f0b232"],[300,"Very poor","#ef7a35"],[1e9,"Unsuitable","#e0475c"]];
+const CLS=[[50,"Excellent","#3fb7b0"],[100,"Good","#4f9a4a"],[200,"Poor","#e8a33a"],[300,"Very poor","#d9773a"],[1e9,"Unsuitable","#d0453a"]];
 const cls=v=>CLS.find(c=>v<=c[0]); const ccol=n=>(CLS.find(c=>c[1]===n)||CLS[4])[2];
-const PCOL={turbidity:"#e2a64b",DO:"#4cc2f1",pH:"#b38dc1",TDS:"#a5c83b",EC:"#74c2a8"};
+const PCOL={turbidity:"#b0844a",DO:"#5aa9d6",pH:"#8a78b5",TDS:"#4f9a4a",EC:"#3fb7b0"};
 const PLAB={pH:"pH",turbidity:"Turbidity",TDS:"TDS",DO:"DO",EC:"EC"}, UNIT={pH:"",turbidity:"NTU",TDS:"mg/L",DO:"mg/L",EC:"µS/cm"};
 const ST=DATA.stations, WK=DATA.weeks; const wk=(w,s)=>WK.find(r=>r.week===w&&r.station===s);
 let WEEK=1;
@@ -226,7 +221,7 @@ const X0=124.80,X1=125.34,Y0=6.95,Y1=7.22,WKM=59.6,HKM=29.9,CW=2048,CH=1024;
 const wx=lon=>(lon-X0)/(X1-X0)*WKM-WKM/2, wz=lat=>-((lat-Y0)/(Y1-Y0)*HKM-HKM/2);
 const cx=lon=>(lon-X0)/(X1-X0)*CW, cy=lat=>(Y1-lat)/(Y1-Y0)*CH;
 const stage=document.getElementById("stage"),fig=document.getElementById("fig3d"),side=document.getElementById("side"),load=document.getElementById("load");
-document.getElementById("leg3d").innerHTML="<b>WQI class</b>"+CLS.slice(2).map(c=>`<span><i style="background:${c[2]}"></i>${c[1]}</span>`).join("")+`<span><i style="background:#f3d58b"></i>Catchment</span>`;
+document.getElementById("leg3d").innerHTML="<b>WQI class</b>"+CLS.slice(2).map(c=>`<span><i style="background:${c[2]}"></i>${c[1]}</span>`).join("")+`<span><i style="background:#efe2bf;box-shadow:0 0 0 1px #283044"></i>Catchment</span>`;
 const wkbar=document.querySelector(".wkbar");
 [1,2,3].forEach(w=>{const b=document.createElement("button");b.textContent=`Week ${w}`;b.dataset.w=w;b.setAttribute("aria-pressed",w===WEEK);wkbar.appendChild(b)});
 const setWeekCbs=[];
@@ -273,21 +268,21 @@ const CHAP=[
   <p>Upstream (S1) and downstream (S3) stayed near 24–28 NTU, but S2 reached <b>68 NTU</b>. Something local, between S1 and S3, was adding sediment at the intake site that day.</p>
   <p class="src">Mean of 2 readings. One day; weeks 4–8 will show whether it repeats.</p>`},
  {k:"why",kick:"What drives the index",t:"One parameter decides the class",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-10",
-  b:`<div class="chart">${hbars([1,2,3].map(w=>["Week "+w,ST.map(s=>Math.round(shareT(wk(w,s.id))))]),100,"%",["#74c2a8","#f0b232","#b38dc1"])}</div><div class="leg">${ST.map((s,i)=>`<span><i style="background:${["#74c2a8","#f0b232","#b38dc1"][i]}"></i>${s.id}</span>`).join("")}</div>
+  b:`<div class="chart">${hbars([1,2,3].map(w=>["Week "+w,ST.map(s=>Math.round(shareT(wk(w,s.id))))]),100,"%",["#5aa9d6","#d0453a","#4f9a4a"])}</div><div class="leg">${ST.map((s,i)=>`<span><i style="background:${["#5aa9d6","#d0453a","#4f9a4a"][i]}"></i>${s.id}</span>`).join("")}</div>
   <p>Turbidity makes up most of every station-week's WQI. Fix the turbidity and the river moves up the scale; the other four parameters barely move it.</p>`},
  {k:"fix",kick:"What it would take",t:"About 8 NTU for a Good WQI",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-14",
   b:`<div class="big">≈ 8 NTU</div><div class="bigs">turbidity at which S2 would reach "Good" (WQI ≤ 100)</div>
   <p>That means the river is usable as a raw-water source for Kabacan only <b>with treatment</b>: coagulation, settling and filtration to bring turbidity down, then disinfection.</p>
   <p><a href="#calc">Try it in the WQI calculator ↓</a></p>`},
  {k:"ml",kick:"Machine learning",t:"A model can't see mud without a turbidimeter",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-14",
-  b:`<div class="chart">${hbars([["Tree, all 5",[92]],["Turbidity rule",[92]],["Forest, all 5",[64]],["Forest, no turb.",[39]],["Tree, no turb.",[25]],["Guessing",[43]]],100,"%",["#f3d58b"])}</div>
+  b:`<div class="chart">${hbars([["Tree, all 5",[92]],["Turbidity rule",[92]],["Forest, all 5",[64]],["Forest, no turb.",[39]],["Tree, no turb.",[25]],["Guessing",[43]]],100,"%",["#283044"])}</div>
   <p>Each reading was predicted by a model that never saw its sampling day. With turbidity, the Decision Tree gets 33 of 36 right, exactly like a simple two-split turbidity rule. Without turbidity, no model beats guessing.</p>
   <p class="src">Nested leave-one-day-out CV, n = 36, four sampling days: preliminary.</p>`},
  {k:"next",kick:"Next",t:"Weeks 4–8, and a logger at S2",lon:124.8436,lat:7.116,view:"over",day:"2026-12-14",
   b:`<p>Five more weeks will cover dry and wet spells, test whether the 14 Dec spike at S2 repeats, and give the models enough sampling days to be judged fairly.</p>
   <p>A continuous turbidity logger at the proposed intake would show how fast the river clears after rain, which is what an intake schedule for the Kabacan Water District needs.</p>
   <p><a href="#data">Explore the stations, rain and readings ↓</a></p>`}];
-side.innerHTML=CHAP.map((c,i)=>`<section class="chap" id="ch-${c.k}"><div class="hd"><span class="n"><span>${i+1}</span></span><div><p class="kick">${c.kick}</p><h3>${c.t}</h3></div></div>${c.b}</section>`).join("");
+side.innerHTML=CHAP.map((c,i)=>`<section class="chap" id="ch-${c.k}"><div class="hd"><span class="n">${i+1}</span><div><p class="kick">${c.kick}</p><h3>${c.t}</h3></div></div>${c.b}</section>`).join("");
 if(!window.THREE||!THREE.OrbitControls){load.textContent="3D needs WebGL and could not start here."}
 else{
  const img=src=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
@@ -305,28 +300,28 @@ else{
   const tc=document.createElement("canvas");tc.width=CW;tc.height=CH;const t=tc.getContext("2d");
   const tex=new THREE.CanvasTexture(tc);tex.anisotropy=4;
   const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));fig.insertBefore(R.domElement,fig.firstChild);
-  const SC=new THREE.Scene();SC.fog=new THREE.Fog(0x161b30,62,140);
+  const SC=new THREE.Scene();SC.fog=new THREE.Fog(0xdfecee,62,140);
   const cam=new THREE.PerspectiveCamera(45,1,0.05,400);
   const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.47;ctl.minDistance=1.2;ctl.maxDistance=110;
   SC.add(new THREE.AmbientLight(0xfff3dc,0.6));const sun=new THREE.DirectionalLight(0xffe2b0,0.8);sun.position.set(-30,40,-20);SC.add(sun);
   const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex}));SC.add(mesh);
-  const skirt=new THREE.Mesh(new THREE.BoxGeometry(WKM,0.6,HKM),new THREE.MeshLambertMaterial({color:0x2a2f45}));skirt.position.y=-0.31;SC.add(skirt);
+  const skirt=new THREE.Mesh(new THREE.BoxGeometry(WKM,0.6,HKM),new THREE.MeshLambertMaterial({color:0x3b4255}));skirt.position.y=-0.31;SC.add(skirt);
   const line=(cs,w,col)=>{if(!cs||cs.length<2)return;t.strokeStyle=col;t.lineWidth=w;t.beginPath();cs.forEach((p,i)=>i?t.lineTo(cx(p[0]),cy(p[1])):t.moveTo(cx(p[0]),cy(p[1])));t.stroke()};
   (function paint(){
    t.fillStyle="#2a2f45";t.fillRect(0,0,CW,CH);const sx=Math.round(cx(125.249));
    if(sat){t.fillStyle="#4d6b45";t.fillRect(sx,0,CW-sx,CH);t.drawImage(sat,0,0,sat.width*(125.249-X0)/(X1-X0),sat.height,0,0,sx,CH)}
    if(hill){t.globalAlpha=0.35;t.drawImage(hill,0,0,CW,CH);t.globalAlpha=0.9;t.drawImage(hill,hill.width*(125.249-X0)/(X1-X0),0,hill.width*(X1-125.249)/(X1-X0),hill.height,sx,0,CW-sx,CH);t.globalAlpha=1}
    // warm twilight grade
-   t.globalCompositeOperation="soft-light";t.fillStyle="rgba(255,214,150,.35)";t.fillRect(0,0,CW,CH);t.globalCompositeOperation="source-over";
+   t.globalCompositeOperation="soft-light";t.fillStyle="rgba(236,229,216,.25)";t.fillRect(0,0,CW,CH);t.globalCompositeOperation="source-over";
    t.lineJoin="round";t.lineCap="round";
    if(streams&&!rflow)streams.forEach(s=>line(s.c,[0,0.8,1.3,2.1,3.2][s.o]||1,"rgba(120,200,255,.9)"));
    if(river&&!rflow)river.features.forEach(f=>{const g=f.geometry;(g.type==="LineString"?[g.coordinates]:g.coordinates).forEach(c=>line(c,2.6,"#4cc2f1"))});
-   if(catchm)catchm.features.forEach(f=>{const g=f.geometry;(g.type==="Polygon"?[g.coordinates]:g.coordinates).forEach(p=>{line(p[0],6,"rgba(243,213,139,.25)");line(p[0],2.2,"#f3d58b")})});
+   if(catchm)catchm.features.forEach(f=>{const g=f.geometry;(g.type==="Polygon"?[g.coordinates]:g.coordinates).forEach(p=>{line(p[0],4,"rgba(40,48,68,.35)");line(p[0],2,"#efe2bf")})});
    tex.needsUpdate=true})();
   // ---- station columns ----
   const cols=ST.map(s=>{
-   const m=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.085,1,6),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x332a18}));SC.add(m);
-   const cap=new THREE.Mesh(new THREE.OctahedronGeometry(0.15),new THREE.MeshBasicMaterial({color:0xffffff}));SC.add(cap);
+   const m=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,1,20),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x222222}));SC.add(m);
+   const cap=new THREE.Mesh(new THREE.SphereGeometry(0.11,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));SC.add(cap);
    const el=document.createElement("div");el.className="pin";fig.appendChild(el);el.onclick=()=>{document.getElementById("data").scrollIntoView({behavior:"smooth"});pick(s.id)};
    return{s,m,cap,el}});
   const HSCALE=1/460;
@@ -366,14 +361,14 @@ else{
      float turb=clamp(uLoad*(0.45+0.8*vF),0.0,1.0);
      vec3 clear=mix(vec3(0.10,0.42,0.72),vec3(0.36,0.84,0.96),w);
      vec3 mud=mix(vec3(0.40,0.24,0.10),vec3(0.86,0.62,0.32),w);
-     vec3 c=mix(clear,mud,turb);c+=vec3(1.0,0.95,0.8)*streak*mix(0.35,0.18,turb);
+     vec3 c=mix(clear,mud,turb);c+=vec3(streak)*mix(0.30,0.15,turb);
      float ax=abs(vX);c*=mix(0.7,1.0,1.0-smoothstep(0.55,1.0,ax));
      gl_FragColor=vec4(c,(0.78+0.2*vA)*(1.0-smoothstep(0.82,1.0,ax)));}`});
    const haloMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:VS,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
     fragmentShader:`uniform float uT,uLoad,uFlow;varying float vD,vX,vF,vA;${NOISE}
     void main(){float g=pow(1.0-abs(vX),2.2);float p=0.6+0.4*nz(vec2(vD*3.0-uT*(0.3+1.8*uFlow),vX*2.0));
-     vec3 c=mix(vec3(0.30,0.76,0.95),vec3(0.95,0.70,0.30),clamp(uLoad*(0.3+vF),0.0,1.0));
-     gl_FragColor=vec4(c*g*p*(0.12+0.3*uLoad*(0.4+vA)),1.0);}`});
+     vec3 c=mix(vec3(0.20,0.55,0.80),vec3(0.75,0.50,0.25),clamp(uLoad*(0.3+vF),0.0,1.0));
+     gl_FragColor=vec4(c*g*p*(0.06+0.16*uLoad*(0.4+vA)),1.0);}`});
    const rGeo=mkRibbon(1),hGeo=mkRibbon(2.6);placeRibbon(rGeo);placeRibbon(hGeo);
    const halo=new THREE.Mesh(hGeo,haloMat),water=new THREE.Mesh(rGeo,waterMat);halo.renderOrder=2;water.renderOrder=3;SC.add(halo);SC.add(water);
    const NG=Math.min(7000,Math.max(1500,Math.round(SG.reduce((a,g)=>a+g.n,0)*0.6)));
@@ -430,7 +425,7 @@ else{
   cam.position.set(...V.stn[0]);ctl.target.set(...V.stn[1]);setEx(3);load.remove();
   // ---- chapters drive the map ----
   const lead=document.getElementById("lead");
-  CHAP.forEach((c,i)=>{const m=document.createElement("button");m.className="mk";m.innerHTML=`<span>${i+1}</span>`;m.setAttribute("aria-label",c.t);
+  CHAP.forEach((c,i)=>{const m=document.createElement("button");m.className="mk";m.textContent=i+1;m.setAttribute("aria-label",c.t);
    m.onclick=()=>{const el=document.getElementById("ch-"+c.k);side.scrollTo({top:el.offsetTop-side.offsetTop,behavior:"smooth"});if(getComputedStyle(side).overflowY!=="auto")el.scrollIntoView({behavior:"smooth"})};fig.appendChild(m);c.mk=m;c.el=document.getElementById("ch-"+c.k)});
   let cur=null;
   function activate(c){if(cur===c)return;cur=c;CHAP.forEach(o=>{o.el.classList.toggle("on",o===c);o.mk.classList.toggle("on",o===c)});
@@ -454,7 +449,7 @@ else{
   const v=new THREE.Vector3();
   (function loop(now){requestAnimationFrame(loop);if(!vis)return;
    if(fly){const k=Math.min(1,(now-fly.s)/1400),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1)fly=null}
-   ctl.update();rvTick();cols.forEach(o=>o.cap.rotation.y+=0.01);R.render(SC,cam);
+   ctl.update();rvTick();R.render(SC,cam);
    const w=fig.clientWidth,h=fig.clientHeight;
    cols.forEach(o=>{if(!o.top)return;v.copy(o.top).project(cam);const on=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1;o.el.style.display=on?"":"none";o.el.style.left=((v.x+1)/2*w)+"px";o.el.style.top=((1-v.y)/2*h)+"px"});
    leaders()})(performance.now());
@@ -468,7 +463,7 @@ const esri=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Wor
 const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
 const ZB=[[7.104,124.825],[7.130,124.862]];
 const s2={"Sentinel-2, 1 Dec 2026":L.imageOverlay("s2_20261201.jpg",ZB,{opacity:.95}),"Sentinel-2, 8 Dec 2026":L.imageOverlay("s2_20261208.jpg",ZB,{opacity:.95}),"Sentinel-2, 11 Dec 2026":L.imageOverlay("s2_20261211.jpg",ZB,{opacity:.95})};
-fetch("river.geojson").then(r=>r.json()).then(g=>L.geoJSON(g,{style:{color:"#4cc2f1",weight:3,opacity:.8}}).addTo(map)).catch(()=>{});
+fetch("river.geojson").then(r=>r.json()).then(g=>L.geoJSON(g,{style:{color:"#2f7fb8",weight:3,opacity:.8}}).addTo(map)).catch(()=>{});
 L.control.layers({"Satellite (Esri)":esri,"Street map":osm},s2,{collapsed:true}).addTo(map);
 L.control.scale({imperial:false}).addTo(map);
 const mk={};
@@ -481,7 +476,7 @@ function colorMarkers(){ST.forEach(s=>{const r=wk(WEEK,s.id);mk[s.id].setStyle({
 const LIM={pH:[6.5,8.5],turbidity:5,TDS:600,DO:5,EC:900}, MAXV={pH:9,turbidity:80,TDS:700,DO:9,EC:1000};
 function pick(id){PICK=id;const s=ST.find(x=>x.id===id),r=wk(WEEK,id);
  const rows=P.map(p=>{const v=r[p],lim=Array.isArray(LIM[p])?LIM[p][1]:LIM[p],bad=p==="DO"?v<lim:p==="pH"?(v<6.5||v>8.5):v>lim;
-  return `<div class="prow"><span>${PLAB[p]}</span><div class="pbar"><i style="width:${Math.min(100,v/MAXV[p]*100)}%;background:${bad?"#ef7a35":"#74c2a8"}"></i><s style="left:${lim/MAXV[p]*100}%"></s></div><span>${v.toFixed(p==="pH"?2:1)} ${UNIT[p]}</span></div>`}).join("");
+  return `<div class="prow"><span>${PLAB[p]}</span><div class="pbar"><i style="width:${Math.min(100,v/MAXV[p]*100)}%;background:${bad?"#d0453a":"#3fb7b0"}"></i><s style="left:${lim/MAXV[p]*100}%"></s></div><span>${v.toFixed(p==="pH"?2:1)} ${UNIT[p]}</span></div>`}).join("");
  document.getElementById("stcard").innerHTML=`<h3>${s.id} · ${s.name}</h3><p style="margin:6px 0"><span class="badge" style="background:${ccol(r.WQI_class)}">${r.WQI_class}</span> WQI <b>${r.WQI.toFixed(1)}</b> · week ${WEEK} mean of ${r.n} readings</p>${rows}<p class="note">${s.lat.toFixed(5)}°N, ${s.lon.toFixed(5)}°E · water ${r.temp.toFixed(1)} °C</p>`}
 setWeekCbs.push(()=>{colorMarkers();pick(PICK)});colorMarkers();pick("S2");
 
@@ -490,16 +485,16 @@ setWeekCbs.push(()=>{colorMarkers();pick(PICK)});colorMarkers();pick("S2");
  const svg=document.getElementById("chart"),Wd=1100,Ht=360,L0=56,R0=56,T0=16,B0=44,iw=Wd-L0-R0;svg.setAttribute("viewBox",`0 0 ${Wd} ${Ht}`);
  const days=DATA.rain.map(r=>r.d),n=days.length,bw=iw/n,X=i=>L0+i*bw+bw/2,di=d=>days.indexOf(d);
  const rmax=Math.max(...DATA.rain.map(r=>r.up))*1.1,tmax=80,y1=T0,h1=110,y2=T0+h1+30,h2=Ht-B0-y2;
- const SC={S1:"#74c2a8",S2:"#f0b232",S3:"#b38dc1"};let s="";
+ const SC={S1:"#5aa9d6",S2:"#d0453a",S3:"#4f9a4a"};let s="";
  s+=`<text x="${L0-8}" y="${y1+10}" text-anchor="end">${Math.round(rmax)} mm</text><text x="${L0-8}" y="${y1+h1}" text-anchor="end">0</text>`;
- DATA.rain.forEach((r,i)=>{const h=r.up/rmax*h1;s+=`<rect x="${L0+i*bw+2}" y="${y1+h1-h}" width="${bw-4}" height="${h}" fill="#4cc2f1" fill-opacity=".75"><title>${r.d}: ${r.up} mm upper catchment, ${r.st} mm at the stations</title></rect>`});
+ DATA.rain.forEach((r,i)=>{const h=r.up/rmax*h1;s+=`<rect x="${L0+i*bw+2}" y="${y1+h1-h}" width="${bw-4}" height="${h}" fill="#5aa9d6" fill-opacity=".7"><title>${r.d}: ${r.up} mm upper catchment, ${r.st} mm at the stations</title></rect>`});
  s+=`<line x1="${L0}" x2="${L0+iw}" y1="${y1+h1}" y2="${y1+h1}" stroke="currentColor" opacity=".3"/><text x="${L0}" y="${y1+h1+14}">Daily rain, upper catchment</text>`;
  [0,20,40,60,80].forEach(v=>{const y=y2+h2-v/tmax*h2;s+=`<line x1="${L0}" x2="${L0+iw}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${L0-8}" y="${y+4}" text-anchor="end">${v}</text>`});
- const yl=y2+h2-5/tmax*h2;s+=`<line x1="${L0}" x2="${L0+iw}" y1="${yl}" y2="${yl}" stroke="#ef7a35" stroke-dasharray="5 4"/><text x="${L0+iw+4}" y="${yl+4}" style="fill:#ef7a35">5 NTU</text>`;
+ const yl=y2+h2-5/tmax*h2;s+=`<line x1="${L0}" x2="${L0+iw}" y1="${yl}" y2="${yl}" stroke="#d0453a" stroke-dasharray="5 4"/><text x="${L0+iw+4}" y="${yl+4}" style="fill:#d0453a">5 NTU</text>`;
  s+=`<text transform="translate(16 ${y2+h2/2}) rotate(-90)" text-anchor="middle">Turbidity (NTU)</text>`;
  const off={S1:-0.22,S2:0,S3:0.22};
  DATA.readings.forEach(r=>{const i=di(r.date);if(i<0)return;const x=X(i)+off[r.st]*bw*2,y=y2+h2-Math.min(r.turb,tmax)/tmax*h2;
-  s+=`<circle cx="${x}" cy="${y}" r="5" fill="${SC[r.st]}" stroke="#141829" stroke-width="1.2"><title>${r.st} ${r.date} ${r.time}: ${r.turb} NTU, WQI ${r.wqi} (${r.cls})</title></circle>`});
+  s+=`<circle cx="${x}" cy="${y}" r="5" fill="${SC[r.st]}" stroke="#f6f1e6" stroke-width="1.2"><title>${r.st} ${r.date} ${r.time}: ${r.turb} NTU, WQI ${r.wqi} (${r.cls})</title></circle>`});
  let lastL=-9;days.forEach((d,i)=>{const smp=DATA.readings.some(r=>r.date===d);if((i%3===0||smp)&&i-lastL>=2){s+=`<text x="${X(i)}" y="${Ht-B0+16}" text-anchor="middle"${smp?' style="font-weight:600"':''}>${d.slice(5).replace("-","/")}</text>`;lastL=i}});
  Object.entries(SC).forEach(([k,c],i)=>s+=`<circle cx="${L0+10+i*90}" cy="${Ht-10}" r="5" fill="${c}"/><text x="${L0+20+i*90}" y="${Ht-6}">${k}</text>`);
  svg.innerHTML=s})();
@@ -531,11 +526,11 @@ setWeekCbs.push(()=>{colorMarkers();pick(PICK)});colorMarkers();pick("S2");
  const X=v=>L0+v*iw;let s="";
  [0,.25,.5,.75,1].forEach(v=>s+=`<line x1="${X(v)}" x2="${X(v)}" y1="10" y2="${Ht-30}" stroke="currentColor" opacity=".08"/><text x="${X(v)}" y="${Ht-14}" text-anchor="middle" style="fill:var(--mut);font-size:12px">${v}</text>`);
  s+=`<line x1="${X(DATA.chance)}" x2="${X(DATA.chance)}" y1="10" y2="${Ht-30}" stroke="#777" stroke-dasharray="4 3"/><text x="${X(DATA.chance)+4}" y="${Ht-34}" style="fill:var(--mut);font-size:11px">proportional guess</text>`;
- order.forEach(([m,st,lab],i)=>{const r=DATA.ml.find(x=>x.model===m&&x.set===st);if(!r)return;const y=24+i*34,col=m==="Majority class"||m==="Turbidity only"?"#b4ab98":st==="A"?"#f3d58b":"#ef7a35";
+ order.forEach(([m,st,lab],i)=>{const r=DATA.ml.find(x=>x.model===m&&x.set===st);if(!r)return;const y=24+i*34,col=m==="Majority class"||m==="Turbidity only"?"#9a9384":st==="A"?"#283044":"#d9773a";
   s+=`<text x="${L0-8}" y="${y+4}" text-anchor="end" style="fill:var(--ink);font-size:12px">${lab}</text><line x1="${X(r.boot_lo)}" x2="${X(r.boot_hi)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2"/><circle cx="${X(r.acc)}" cy="${y}" r="5" fill="${col}"/><text x="${X(r.boot_hi)+6}" y="${y+4}" style="fill:${col};font-size:12px">${r.acc.toFixed(2)}</text>`});
  svg.innerHTML=s;
  const lab=["Poor","Very poor","Unsuitable"];
- const cm=(k,id)=>{const m=DATA.cm[k];document.getElementById(id).innerHTML=`<table class="cm"><tr><th>Actual \\ predicted</th>${lab.map(l=>`<th>${l}</th>`).join("")}</tr>${m.map((row,i)=>`<tr><th>${lab[i]}</th>${row.map((v,j)=>`<td style="background:${i===j&&v?"rgba(211,169,82,"+Math.min(.85,v/18)+")":""};color:${i===j&&v>8?"#2a1d08":""}">${v}</td>`).join("")}</tr>`).join("")}</table>`};
+ const cm=(k,id)=>{const m=DATA.cm[k];document.getElementById(id).innerHTML=`<table class="cm"><tr><th>Actual \\ predicted</th>${lab.map(l=>`<th>${l}</th>`).join("")}</tr>${m.map((row,i)=>`<tr><th>${lab[i]}</th>${row.map((v,j)=>`<td style="background:${i===j&&v?"rgba(40,48,68,"+Math.min(.85,v/18)+")":""};color:${i===j&&v>8?"#f2ead9":""}">${v}</td>`).join("")}</tr>`).join("")}</table>`};
  cm("Decision Tree|A","cmA");cm("Decision Tree|B","cmB")})();
 </script>
 </body>
