@@ -7,105 +7,147 @@
 <meta name="claude:search" content="An interactive 3D water-quality twin of a river beside a university campus. Viewers orbit a terrain model with colored columns showing the water quality index at three sampling stations per week, explore a station map, a rainfall and turbidity timeline, a WQI calculator with sliders, and machine-learning results. Like a river monitoring dashboard or digital twin.">
 <meta name="description" content="Interactive 3D water-quality twin of the Kabacan River at the University of Southern Mindanao: WQI by station and week, field readings, rainfall, a WQI calculator and machine-learning results.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5/600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5/600.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f7f7,#0b1719);--panel:light-dark(#ffffff,#112326);--ink:light-dark(#0f2226,#e6f0f0);--mut:light-dark(#506569,#93abae);--line:light-dark(#d6e1e2,#22393c);--teal:light-dark(#0b5d63,#4fb3b9);--silt:light-dark(#9a6a2f,#d9a35f);
---c-ex:#1a9850;--c-good:#91cf60;--c-poor:#fdae61;--c-vp:#f46d43;--c-un:#a50026}
+/* Teyvat-inspired palette: night-indigo panels, parchment text, gold trim, elemental accents */
+:root{color-scheme:dark;--bg:#141829;--deep:#0f1222;--panel:#22283f;--panel2:#2b3250;--ink:#ece5d8;--mut:#b4ab98;--line:rgba(211,188,142,.28);--gold:#d3bc8e;--gold2:#f3d58b;--teal:#f3d58b;--silt:#e2a64b;
+--hydro:#4cc2f1;--anemo:#74c2a8;--geo:#f0b232;--pyro:#ef7a35;--electro:#b38dc1;--dendro:#a5c83b;
+--c-ex:#74c2a8;--c-good:#a5c83b;--c-poor:#f0b232;--c-vp:#ef7a35;--c-un:#c4384a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
-h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:6px}
-a{color:var(--teal)}
-.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#2b3360 0,transparent 60%),radial-gradient(900px 500px at 0% 30%,#1f2b4a 0,transparent 60%),var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,"Times New Roman",serif;line-height:1.15;text-wrap:balance;margin:0;color:var(--gold2);letter-spacing:.02em}
+h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:8px;display:flex;align-items:center;gap:12px}
+h2::before{content:"";width:12px;height:12px;flex:0 0 12px;transform:rotate(45deg);border:2px solid var(--gold);background:var(--panel)}
+a{color:var(--gold2)}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
 .lede{color:var(--mut);max-width:72ch;margin:6px 0 0}
 .note{font-size:13px;color:var(--mut)}
 button,select,input{font:inherit;color:inherit}
-button{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:5px 12px;cursor:pointer}
-button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
-:focus-visible{outline:3px solid var(--silt);outline-offset:2px}
-/* 3D stage */
-.stage{position:relative;height:min(86vh,760px);min-height:460px;background:#061416;color:#e6f0f0;overflow:hidden}
-.stage canvas{display:block;width:100%;height:100%}
-.topbar{position:absolute;left:16px;top:14px;z-index:3;max-width:min(560px,70%)}
-.topbar h1{font-size:clamp(22px,3vw,36px);text-shadow:0 2px 12px #000}
-.topbar p{margin:4px 0 0;color:#bfe0e2;font-size:14px;text-shadow:0 1px 6px #000}
-.ctl{position:absolute;right:14px;top:14px;z-index:3;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:46%}
-.ctl button{background:rgba(6,20,22,.75);color:#e6f0f0;border-color:rgba(255,255,255,.2)}
-.ctl button[aria-pressed=true]{background:#f0b25f;color:#1d1206;border-color:#f0b25f}
-.wkbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;display:flex;gap:6px;align-items:center;background:rgba(6,20,22,.78);border:1px solid rgba(240,178,95,.35);border-radius:10px;padding:6px 10px;flex-wrap:wrap;justify-content:center;max-width:94%}
-.wkbar b{font-size:13px;color:#f0c58f;margin-right:4px}
-.wkbar button{background:transparent;color:#e6f0f0;border-color:rgba(255,255,255,.25);min-height:32px}
-.wkbar button[aria-pressed=true]{background:#f0b25f;color:#1d1206;border-color:#f0b25f}
-.leg3d{position:absolute;left:14px;bottom:16px;z-index:3;background:rgba(6,20,22,.78);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.6}
-.leg3d i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.rng{position:absolute;right:14px;bottom:16px;z-index:3;background:rgba(6,20,22,.78);border-radius:8px;padding:6px 10px;font-size:12px;display:flex;gap:8px;align-items:center}
-.hud{position:absolute;right:14px;top:60px;z-index:3;font-size:12px;color:#bfe0e2;background:rgba(6,20,22,.6);padding:3px 8px;border-radius:6px}
-.pin{position:absolute;z-index:2;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;background:rgba(6,20,22,.86);border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:3px 7px;font:600 12px/1.25 "Public Sans",sans-serif;color:#fff;white-space:nowrap}
-.pin small{display:block;font-weight:500;color:#cfe3e4}
-.load{position:absolute;inset:0;display:grid;place-items:center;color:#bfe0e2;z-index:1}
+button{min-height:36px;border-radius:999px;border:1px solid rgba(236,229,216,.5);background:#ece5d8;color:#3b4255;padding:5px 16px;cursor:pointer;font-weight:600;transition:transform .12s,box-shadow .12s}
+button:hover{box-shadow:0 0 0 2px rgba(243,213,139,.55)}
+button[aria-pressed=true]{background:linear-gradient(180deg,#ffe6a3,#d3a952);color:#3b2a10;border-color:#f3d58b;box-shadow:0 0 12px rgba(243,213,139,.45)}
+:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+input[type=range]{accent-color:var(--gold)}
+/* ornamented panel: gold line, inner rule, diamond corners */
+.orn{position:relative;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid rgba(211,188,142,.6);border-radius:6px;box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 5px rgba(211,188,142,.22),0 10px 30px rgba(0,0,0,.35)}
+.orn::before,.orn::after{content:"";position:absolute;width:9px;height:9px;transform:rotate(45deg);background:var(--gold);z-index:6;pointer-events:none}
+.orn::before{left:-5px;top:-5px}.orn::after{right:-5px;bottom:-5px}
+/* first screen: map + story */
+.first{padding:10px 14px 6px;background:linear-gradient(180deg,#0f1222,transparent)}
+.topbar{display:flex;align-items:baseline;gap:16px;height:52px;overflow:hidden}
+.topbar h1{font-size:clamp(19px,2.3vw,30px);white-space:nowrap;text-shadow:0 0 18px rgba(243,213,139,.35)}
+.topbar p{margin:0;font-size:13.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto}
+.topbar .down{margin-left:auto;font-size:13px;white-space:nowrap;text-decoration:none;font-weight:600}
+.stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,420px);gap:40px;height:calc(100vh - 90px);height:calc(100svh - 90px);min-height:420px}
+.fig3d{height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 10%,#3a4877,#161b30 70%)}
+.fig3d canvas{display:block;width:100%;height:100%;touch-action:none;border-radius:6px}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--gold);z-index:1;font-family:Cinzel,serif}
+.ctl{position:absolute;right:12px;top:12px;z-index:4;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:40%}
+.ctl button,.wkbar button{min-height:32px;font-size:13px;padding:3px 12px}
+.hud{position:absolute;right:12px;top:54px;z-index:3;font-size:12px;color:var(--mut);background:rgba(15,18,34,.7);padding:3px 9px;border-radius:999px;pointer-events:none}
+.glass{background:rgba(20,24,41,.82);border:1px solid rgba(211,188,142,.45);border-radius:6px;backdrop-filter:blur(4px)}
+.leg3d{position:absolute;left:12px;bottom:12px;z-index:3;padding:8px 11px;font-size:12px;line-height:1.7;display:flex;flex-direction:column}
+.leg3d b{color:var(--gold2);font-family:Cinzel,serif;font-size:12px}
+.leg3d i{display:inline-block;width:10px;height:10px;transform:rotate(45deg);margin-right:8px}
+.wkbar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;display:flex;gap:6px;align-items:center;padding:6px 10px}
+.rng{position:absolute;right:12px;bottom:12px;z-index:3;padding:6px 10px;font-size:12px;display:flex;gap:8px;align-items:center}
+.rplay{position:absolute;left:12px;top:12px;z-index:4;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 11px;max-width:min(560px,58%)}
+.rplay button{flex:0 0 auto;min-height:30px;font-size:13px;padding:3px 12px}
+.rday{flex:1 1 auto;display:flex;gap:10px;align-items:baseline;font-size:12.5px;flex-wrap:wrap}.rday b{font-size:15px;color:var(--gold2);font-family:Cinzel,serif}.rday span{color:var(--mut)}.rday .sl{color:#f6c27a}.rday small{color:var(--mut);font-size:11px}
+.rday em{font-style:normal;background:var(--pyro);color:#fff;border-radius:999px;padding:0 8px;font-size:11px}
+.rleg{flex:1 0 100%;font-size:11px;color:var(--mut);display:flex;align-items:center;gap:6px}.rleg i{width:50px;height:7px;border-radius:4px;background:linear-gradient(90deg,#1a6bb8,#5cd6f5,#dba052,#663c18)}
+.rtrk{flex:1 0 100%;height:3px;background:rgba(236,229,216,.15);border-radius:2px;overflow:hidden}.rtrk i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .4s}
+.pin{position:absolute;z-index:2;transform:translate(-50%,-100%);cursor:pointer;background:rgba(20,24,41,.9);border:1px solid var(--gold);border-radius:4px;padding:3px 8px;font:600 12px/1.3 "Noto Sans",sans-serif;color:var(--ink);white-space:nowrap;box-shadow:0 0 10px rgba(0,0,0,.4)}
+.pin i{display:inline-block;width:8px;height:8px;transform:rotate(45deg);margin-right:6px}
+.pin small{display:block;font-weight:500;color:var(--mut)}
+.mk{position:absolute;transform:translate(-50%,-50%) rotate(45deg);z-index:2;width:24px;height:24px;min-height:0;padding:0;border-radius:3px;background:rgba(20,24,41,.9);color:var(--gold2);border:2px solid var(--gold);font:700 12px Cinzel,serif;box-shadow:none}
+.mk.on{background:linear-gradient(135deg,#ffe6a3,#d3a952);color:#3b2a10;width:30px;height:30px;box-shadow:0 0 0 6px rgba(243,213,139,.3),0 0 18px rgba(243,213,139,.6)}
+.leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:visible;color:var(--gold2);filter:drop-shadow(0 0 2px rgba(0,0,0,.9))}
+.leaders path{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:6 4}
+.side{overflow-y:auto;overscroll-behavior:contain;padding:0 20px;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
+.chap{padding:16px 0 26px;border-bottom:1px solid var(--line);opacity:.55;transition:opacity .3s}.chap.on{opacity:1}.chap:last-child{border-bottom:0;min-height:calc(100% - 20px)}
+.chap .hd{display:flex;align-items:center;gap:14px;position:sticky;top:0;background:linear-gradient(180deg,var(--panel2) 80%,transparent);padding:14px 0 8px;margin:-10px 0 4px;z-index:1}
+.chap .n{flex:0 0 auto;display:inline-grid;place-items:center;width:26px;height:26px;transform:rotate(45deg);border:2px solid var(--gold);background:var(--panel);color:var(--gold2);font:700 12px Cinzel,serif;margin:0 4px}
+.chap .n>span,.mk>span{display:block;transform:rotate(-45deg)}
+.chap.on .n{background:linear-gradient(135deg,#ffe6a3,#d3a952);color:#3b2a10;box-shadow:0 0 12px rgba(243,213,139,.6)}
+.chap h3{font-size:18px}.chap .kick{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--hydro);font-weight:700;margin:0}
+.chap .big{font:700 28px/1.1 Cinzel,serif;color:var(--gold2);margin:8px 0 2px}.chap .bigs{font-size:13px;color:var(--mut)}
+.chap p{font-size:14.5px;margin:10px 0}.chap .src{font-size:12px;color:var(--mut);font-style:italic}
+.chart{margin-top:12px}.chart svg{width:100%;height:auto;display:block;overflow:visible}.chart text{font:11px "Noto Sans",sans-serif;fill:var(--mut)}.chart .cl{fill:var(--ink);font-weight:600}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;transform:rotate(45deg);margin-right:6px}
+.hint{margin:6px 0 0;font-size:12px;color:var(--mut);text-align:center}
+@media(max-width:1000px) and (orientation:portrait){.stage{grid-template-columns:1fr;height:auto;gap:14px}.fig3d{position:sticky;top:0;height:52vh;z-index:2}.side{overflow:visible}.leaders{display:none}.chap .hd{top:52vh}.rplay{max-width:calc(100% - 24px)}.ctl{top:auto;bottom:56px}}
+@media (max-height:600px){.rleg,.rtrk{display:none}.topbar p{display:none}}
 /* hero */
-.hero h2{font-size:clamp(26px,3.6vw,44px);max-width:24ch}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}
-.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
-.kpi b{display:block;font:800 clamp(26px,3vw,34px)/1 Archivo,sans-serif;color:var(--teal)}
+.hero h2{font-size:clamp(24px,3.2vw,40px);max-width:28ch}
+.hero h2::before{display:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:22px}
+.kpi{padding:16px}
+.kpi b{display:block;font:700 clamp(24px,2.8vw,32px)/1 Cinzel,serif;color:var(--gold2)}
 .kpi span{font-size:13px;color:var(--mut)}
 /* map section */
-.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-top:14px}
 @media (max-width:860px){.grid2{grid-template-columns:1fr}}
-#map{height:480px;border-radius:12px;border:1px solid var(--line)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+#map{height:480px;border-radius:6px;border:1px solid rgba(211,188,142,.6)}
+.card{padding:16px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .prow{display:grid;grid-template-columns:92px 1fr 70px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
-.pbar{position:relative;height:12px;background:light-dark(#e8eeef,#1a3134);border-radius:6px;overflow:hidden}
+.pbar{position:relative;height:12px;background:#1a1f35;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
 .pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
-.pbar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;color:#fff}
-/* chart */
-.fig{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:14px}
+.pbar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gold2)}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#1b1b28}
+.fig{padding:12px;margin-top:14px}
 .fig svg{width:100%;height:auto;display:block}
 .fig text{fill:var(--mut);font-size:12px}
-/* calculator */
-.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:14px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:14px}
 @media (max-width:860px){.calc{grid-template-columns:1fr}}
 .sl{display:grid;grid-template-columns:110px 1fr 74px;gap:10px;align-items:center;margin:10px 0;font-size:14px}
 .sl input{width:100%}
-.out b.big{font:800 54px/1 Archivo,sans-serif}
-.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.out b.big{font:700 54px/1 Cinzel,serif;color:var(--gold2)}
+.stack{display:flex;height:22px;border-radius:4px;overflow:hidden;margin:10px 0 4px;border:1px solid var(--line)}
 .stack i{display:block;height:100%}
-/* ML */
-.ml{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px}
+.ml{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:14px}
+.ml h3{font-size:15px}
 table.cm{border-collapse:collapse;font-size:13px;margin-top:6px}
 table.cm td,table.cm th{border:1px solid var(--line);padding:6px 9px;text-align:center}
 table.cm th{font-weight:600;color:var(--mut)}
-.leaflet-container{font:inherit}
+.leaflet-container{font:inherit;background:#141829}
+.leaflet-tooltip{background:#22283f;color:#ece5d8;border:1px solid #d3bc8e}
 footer{border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
-<section class="stage" id="stage" aria-label="3D water-quality twin">
- <div class="load" id="load">Building terrain…</div>
- <div class="topbar"><h1>Kabacan River Water Quality Twin</h1><p>WQI at three stations beside the University of Southern Mindanao · weeks 1–3 of 8 (2–14 Dec 2026)</p></div>
- <div class="ctl"><button id="v-over">Catchment</button><button id="v-stn" aria-pressed="true">Stations</button><button id="v-spin" aria-pressed="false">Rotate</button></div>
- <div class="hud" id="hud">Drag to orbit · scroll to zoom</div>
- <div class="leg3d" id="leg3d"></div>
- <div class="wkbar" role="group" aria-label="Sampling week"><b>Column height = WQI</b></div>
- <div class="rng"><span>Relief ×</span><input type="range" id="exag" min="1" max="6" step="0.5" value="3" aria-label="Relief exaggeration"><b id="exv">3</b></div>
+<section class="first" id="twin">
+<div class="topbar"><h1>Kabacan River Water Quality Twin</h1><p>Three stations · 36 readings · 2–14 Dec 2026 · can the river supply Kabacan?</p><a class="down" href="#story">Scroll for the full data ↓</a></div>
+<div class="stage" id="stage">
+ <svg class="leaders" id="leaders" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M5 0L10 5L5 10L0 5z" fill="currentColor"/></marker></defs><path id="lead" marker-end="url(#ah)"/></svg>
+ <div class="fig3d orn" id="fig3d" aria-label="3D water-quality twin"><div class="load" id="load">Building terrain…</div>
+  <div class="rplay glass" id="rplay"><button id="rpbtn" aria-pressed="false">▶ Play 25 Nov – 14 Dec</button><div class="rday" id="rday"></div><div class="rtrk"><i id="rbar"></i></div><div class="rleg"><i></i>clear → muddy water · moving grains = sediment carried downstream</div></div>
+  <div class="ctl"><button id="v-over">Catchment</button><button id="v-stn" aria-pressed="true">Stations</button><button id="v-spin" aria-pressed="false">Rotate</button></div>
+  <div class="hud" id="hud">Drag to orbit · wheel to zoom</div>
+  <div class="leg3d glass" id="leg3d"></div>
+  <div class="wkbar glass" role="group" aria-label="Sampling week"></div>
+  <div class="rng glass"><span>Relief ×</span><input type="range" id="exag" min="1" max="6" step="0.5" value="3" aria-label="Relief exaggeration"><b id="exv">3</b></div>
+ </div>
+ <div class="side orn" id="side" tabindex="0" aria-label="The story, scroll to explore"></div>
+</div>
+<p class="hint">Scroll the story panel to fly the map · click a numbered diamond to jump · drag to orbit, wheel to zoom</p>
 </section>
 
-<header class="band hero"><div class="wrap">
+<header class="band hero" id="story"><div class="wrap">
  <p class="note">Undergraduate thesis · BS Civil Engineering · University of Southern Mindanao</p>
- <h2>Every reading broke the turbidity limit: the Kabacan River needs treatment before USM can use it</h2>
- <p class="lede">Thirty-six field readings at three stations put the river in the <b>Poor</b> class in week 1 and <b>Very poor</b> after the early-December rains, with the station beside the proposed intake reaching <b>Unsuitable</b> on 14 December. Turbidity alone makes up 80–86% of the index; pH, TDS, EC and dissolved oxygen are within their limits.</p>
+ <h2>Every reading broke the turbidity limit: the Kabacan River needs treatment before Kabacan can use it</h2>
+ <p class="lede">Thirty-six field readings at three stations put the river in the <b>Poor</b> class in week 1 and <b>Very poor</b> after the early-December rains, with the station beside the proposed intake reaching <b>Unsuitable</b> on 14 December. Turbidity alone makes up 70–93% of the index; pH, TDS, EC and dissolved oxygen are within their limits.</p>
  <div class="kpis" id="kpis"></div>
 </div></header>
 
-<section class="band" style="padding-top:0"><div class="wrap">
+<section class="band" style="padding-top:0" id="data"><div class="wrap">
  <h2>Stations, week by week</h2>
  <p class="lede">The river flows west: S1 is upstream at a road crossing, S2 is beside the campus, S3 is downstream. Pick a week, then click a station to compare each parameter with its limit.</p>
  <div class="grid2">
   <div id="map" role="region" aria-label="Station map"></div>
-  <div class="card">
+  <div class="card orn">
    <div class="seg" id="mapweeks" role="group" aria-label="Week"></div>
    <div id="stcard" style="margin-top:12px"><h3>Click a station</h3><p class="note">Bars show the weekly mean; the black tick is the drinking-water limit (for DO, the minimum).</p></div>
    <p class="note" style="margin-top:10px">Satellite overlays: Copernicus Sentinel-2 true colour on 1, 8 and 11 Dec 2026, toggled from the map's layer control.</p>
@@ -116,16 +158,16 @@ footer{border-top:1px solid var(--line)}
 <section class="band" style="padding-top:0"><div class="wrap">
  <h2>Rain on the upper catchment, then muddy water downstream</h2>
  <p class="lede">Daily rain over the upper catchment (Mt. Apo slopes, ≥700 m) and at the stations, with the turbidity of every field reading on the sampling days. Hover a bar or dot for its value.</p>
- <div class="fig"><svg id="chart" role="img" aria-label="Daily rainfall bars and turbidity readings per station"></svg></div>
+ <div class="fig orn"><svg id="chart" role="img" aria-label="Daily rainfall bars and turbidity readings per station"></svg></div>
  <p class="note" id="chartnote">Rain: Open-Meteo forecast archive. Turbidity: portable turbidimeter (week 1 reading 5: laboratory).</p>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap">
+<section class="band" style="padding-top:0" id="calc"><div class="wrap">
  <h2>WQI calculator: what would it take to reach "Good"?</h2>
  <p class="lede">The same weighted arithmetic WQI used in the thesis (PNSDW 2017 and DAO 2016-08 limits). Start from a measured station-week and move the sliders.</p>
  <div class="calc">
-  <div class="card"><div class="seg" id="presets" role="group" aria-label="Start from"></div><div id="sliders"></div></div>
-  <div class="card out" aria-live="polite"><p class="note">Water Quality Index</p><b class="big" id="wqiv">–</b> <span class="badge" id="wqic"></span>
+  <div class="card orn"><div class="seg" id="presets" role="group" aria-label="Start from"></div><div id="sliders"></div></div>
+  <div class="card out orn" aria-live="polite"><p class="note">Water Quality Index</p><b class="big" id="wqiv">–</b> <span class="badge" id="wqic"></span>
    <p class="note" style="margin-top:12px">Share of the index from each parameter</p><div class="stack" id="stack"></div><div class="note" id="stackleg"></div>
    <p id="need" style="margin-top:12px"></p>
    <p class="note">Classes: ≤50 Excellent · ≤100 Good · ≤200 Poor · ≤300 Very poor · &gt;300 Unsuitable. Weights ∝ 1/limit: turbidity 0.384, DO 0.384, pH 0.226, TDS 0.003, EC 0.002.</p>
@@ -137,8 +179,8 @@ footer{border-top:1px solid var(--line)}
  <h2>Can a model tell the class without a turbidimeter?</h2>
  <p class="lede">Decision Tree and Random Forest, each reading predicted by a model that never saw its sampling day (nested leave-one-day-out, n = 36). With turbidity the tree is right 33 times out of 36, exactly like a two-split turbidity rule. Without turbidity, no model beats guessing.</p>
  <div class="ml">
-  <div class="card"><h3>Accuracy and 95% day-bootstrap interval</h3><svg id="mlplot" role="img" aria-label="Model accuracy with intervals"></svg></div>
-  <div class="card"><h3>Decision Tree, all five parameters</h3><div id="cmA"></div><h3 style="margin-top:14px">Decision Tree, no turbidity</h3><div id="cmB"></div></div>
+  <div class="card orn"><h3>Accuracy and 95% day-bootstrap interval</h3><svg id="mlplot" role="img" aria-label="Model accuracy with intervals"></svg></div>
+  <div class="card orn"><h3>Decision Tree, all five parameters</h3><div id="cmA"></div><h3 style="margin-top:14px">Decision Tree, no turbidity</h3><div id="cmB"></div></div>
  </div>
  <p class="note" style="margin-top:10px">Preliminary: four sampling days. The test is repeated after week 8 (about 24 sampling days).</p>
 </div></section>
@@ -160,34 +202,90 @@ const S={pH:8.5,turbidity:5,TDS:600,DO:5,EC:900}, VI={pH:7,turbidity:0,TDS:0,DO:
 const P=Object.keys(S); const iw=Object.fromEntries(P.map(p=>[p,1/S[p]])); const sw=P.reduce((a,p)=>a+iw[p],0); const W=Object.fromEntries(P.map(p=>[p,iw[p]/sw]));
 const q=(p,v)=>Math.abs(v-VI[p])/Math.abs(S[p]-VI[p])*100;
 const wqi=o=>P.reduce((a,p)=>a+W[p]*q(p,o[p]),0);
-const CLS=[[50,"Excellent","#1a9850"],[100,"Good","#91cf60"],[200,"Poor","#fdae61"],[300,"Very poor","#f46d43"],[1e9,"Unsuitable","#a50026"]];
+const CLS=[[50,"Excellent","#74c2a8"],[100,"Good","#a5c83b"],[200,"Poor","#f0b232"],[300,"Very poor","#ef7a35"],[1e9,"Unsuitable","#e0475c"]];
 const cls=v=>CLS.find(c=>v<=c[0]); const ccol=n=>(CLS.find(c=>c[1]===n)||CLS[4])[2];
-const PCOL={turbidity:"#a8733c",DO:"#3f8fd2",pH:"#7b6bd6",TDS:"#7fb069",EC:"#c9b458"};
+const PCOL={turbidity:"#e2a64b",DO:"#4cc2f1",pH:"#b38dc1",TDS:"#a5c83b",EC:"#74c2a8"};
 const PLAB={pH:"pH",turbidity:"Turbidity",TDS:"TDS",DO:"DO",EC:"EC"}, UNIT={pH:"",turbidity:"NTU",TDS:"mg/L",DO:"mg/L",EC:"µS/cm"};
 const ST=DATA.stations, WK=DATA.weeks; const wk=(w,s)=>WK.find(r=>r.week===w&&r.station===s);
-let WEEK=3;
+let WEEK=1;
 // ---------- KPIs ----------
 (()=>{const r=DATA.readings,t=r.map(x=>x.turb),w=WK.map(x=>x.WQI);
  const k=[[r.length,"field readings at 3 stations"],[`${Math.min(...t).toFixed(1)}–${Math.max(...t).toFixed(1)}`,"NTU turbidity (limit 5 NTU)"],[`${Math.min(...w).toFixed(0)}–${Math.max(...w).toFixed(0)}`,"weekly WQI (Good ≤ 100)"],["≈ 8 NTU","turbidity needed for a Good WQI"]];
- document.getElementById("kpis").innerHTML=k.map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("")})();
+ document.getElementById("kpis").innerHTML=k.map(([b,s])=>`<div class="kpi orn"><b>${b}</b><span>${s}</span></div>`).join("")})();
 
-// ---------- 3D ----------
+// ---------- 3D story twin ----------
 const X0=124.80,X1=125.34,Y0=6.95,Y1=7.22,WKM=59.6,HKM=29.9,CW=2048,CH=1024;
 const wx=lon=>(lon-X0)/(X1-X0)*WKM-WKM/2, wz=lat=>-((lat-Y0)/(Y1-Y0)*HKM-HKM/2);
 const cx=lon=>(lon-X0)/(X1-X0)*CW, cy=lat=>(Y1-lat)/(Y1-Y0)*CH;
-const stage=document.getElementById("stage"), load=document.getElementById("load");
-document.getElementById("leg3d").innerHTML="<b>WQI class</b><br>"+CLS.slice(2).map(c=>`<i style="background:${c[2]}"></i>${c[1]}`).join("<br>")+`<br><i style="background:#ffd400"></i>Catchment above S3`;
+const stage=document.getElementById("stage"),fig=document.getElementById("fig3d"),side=document.getElementById("side"),load=document.getElementById("load");
+document.getElementById("leg3d").innerHTML="<b>WQI class</b>"+CLS.slice(2).map(c=>`<span><i style="background:${c[2]}"></i>${c[1]}</span>`).join("")+`<span><i style="background:#f3d58b"></i>Catchment</span>`;
 const wkbar=document.querySelector(".wkbar");
 [1,2,3].forEach(w=>{const b=document.createElement("button");b.textContent=`Week ${w}`;b.dataset.w=w;b.setAttribute("aria-pressed",w===WEEK);wkbar.appendChild(b)});
 const setWeekCbs=[];
 function setWeek(w){WEEK=w;document.querySelectorAll(".wkbar button,#mapweeks button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.w===w));setWeekCbs.forEach(f=>f(w))}
-wkbar.addEventListener("click",e=>{const b=e.target.closest("button");if(b)setWeek(+b.dataset.w)});
+// ---- timeline: rain every day, turbidity on sampling days ----
+const RAIN=Object.fromEntries(DATA.rain.map(r=>[r.d,r]));
+const DAYS=[];for(let d=new Date(Date.UTC(2026,10,25));d<=new Date(Date.UTC(2026,11,14));d.setUTCDate(d.getUTCDate()+1))DAYS.push(d.toISOString().slice(0,10));
+const SAMP={};DATA.readings.forEach(x=>{(SAMP[x.date]=SAMP[x.date]||{});(SAMP[x.date][x.st]=SAMP[x.date][x.st]||[]).push(x.turb)});
+const sDays=Object.keys(SAMP).sort(), meanT=d=>{const v=Object.values(SAMP[d]).flat();return v.reduce((a,b)=>a+b,0)/v.length};
+function turbOn(d){if(SAMP[d])return{t:meanT(d),obs:true};const a=sDays.filter(x=>x<d).pop(),b=sDays.find(x=>x>d);
+ if(!a)return{t:meanT(sDays[0]),obs:false};if(!b)return{t:meanT(a),obs:false};
+ const f=(Date.parse(d)-Date.parse(a))/(Date.parse(b)-Date.parse(a));return{t:meanT(a)+(meanT(b)-meanT(a))*f,obs:false}}
+const weekOf=d=>d<"2026-12-09"?1:d<"2026-12-14"?2:3;
+const mudOf=T=>Math.max(0.1,Math.min(1,(Math.log10(T)-0.6)/1.4));
+const flowOf=i=>{let s=0;for(let k=Math.max(0,i-2);k<=i;k++)s+=(RAIN[DAYS[k]]||{up:0}).up;return Math.max(0.18,Math.min(1,0.18+s/45))};
+const dname=d=>new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+// ---- the story ----
+const shareT=r=>W.turbidity*q("turbidity",r.turbidity)/r.WQI*100;
+const hbars=(rows,max,unit,cols)=>{const bh=12,gap=4,lw=96,Wd=400;let y=4,o="";
+ rows.forEach(r=>{o+=`<text x="0" y="${y+(bh+gap)*r[1].length/2+2}" class="cl">${r[0]}</text>`;
+  r[1].forEach((v,i)=>{const w=(Wd-lw-44)*Math.min(v,max)/max;o+=`<rect x="${lw}" y="${y}" width="${w}" height="${bh}" rx="3" fill="${cols[i]}"/><text x="${lw+w+5}" y="${y+bh-1}">${v}${unit}</text>`;y+=bh+gap});y+=10});
+ return `<svg viewBox="0 0 ${Wd} ${y}" role="img">${o}</svg>`};
+const w1=wk(1,"S2"),w2=wk(2,"S2"),w3=wk(3,"S2");
+const CHAP=[
+ {k:"q",kick:"The question",t:"Can this river supply Kabacan?",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-02",
+  b:`<div class="big">3 stations · 36 readings</div><div class="bigs">2–14 December 2026, weeks 1–3 of 8</div>
+  <p>The Kabacan River runs west past the University of Southern Mindanao. The Kabacan Water District has a proposed intake beside the campus, at <b>S2</b>, and the town's wells are under pressure in the dry season.</p>
+  <p>So we sampled the river where the water would be taken: <b>S1</b> upstream at the road crossing, <b>S2</b> at the intake, <b>S3</b> downstream.</p>
+  <p class="src">Each column on the map is a station; its height is the week's Water Quality Index (higher = worse).</p>`},
+ {k:"src",kick:"Where the water comes from",t:"Rain on Mt. Apo reaches the intake",lon:125.12,lat:7.02,view:"over",day:"2026-11-28",
+  b:`<p>Everything that falls on the catchment (gold outline) drains past the stations, from the cropland plains to the steep slopes of the Mt. Apo range.</p>
+  <p>The moving grains on the river are sediment being carried downstream. Their pattern follows the SuperMap sediment-flux layer: brown load builds wherever a bare slope feeds a stream.</p>
+  <p class="src">Catchment and Strahler streams: SuperMap iDesktopX hydrology on the Copernicus GLO-30 DEM. Sediment flux is a relative ranking, not tonnes.</p>`},
+ {k:"w1",kick:"Week 1 · 2 Dec",t:"Already Poor before the rains",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-02",week:1,
+  b:`<div class="big">WQI ${w1.WQI.toFixed(0)}</div><div class="bigs">S2, week 1 · class <b style="color:${ccol(w1.WQI_class)}">${w1.WQI_class}</b></div>
+  <div class="chart">${hbars(ST.map(s=>[s.id,[+wk(1,s.id).turbidity.toFixed(1)]]),80," NTU",[CLS[2][2]])}</div>
+  <p>All three stations sat at about <b>11.7 NTU</b>, more than twice the 5 NTU drinking-water limit. pH, TDS, EC and dissolved oxygen were all inside their limits.</p>`},
+ {k:"w2",kick:"Week 2 · 9–10 Dec",t:"The water turns brown",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-10",week:2,
+  b:`<div class="big">${w1.turbidity.toFixed(0)} → ${w2.turbidity.toFixed(0)} NTU</div><div class="bigs">S2 turbidity, week 1 → week 2</div>
+  <div class="chart">${hbars(ST.map(s=>[s.id,[+wk(1,s.id).WQI.toFixed(0),+wk(2,s.id).WQI.toFixed(0)]]),300,"",[CLS[2][2],CLS[3][2]])}</div><div class="leg"><span><i style="background:${CLS[2][2]}"></i>week 1 WQI</span><span><i style="background:${CLS[3][2]}"></i>week 2 WQI</span></div>
+  <p>After the late-November and early-December rains upstream, every station dropped to <b>Very poor</b>. S2, beside the intake, was the muddiest of the three.</p>`},
+ {k:"w3",kick:"Week 3 · 14 Dec",t:"Unsuitable at the intake",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-14",week:3,
+  b:`<div class="big" style="color:${ccol(w3.WQI_class)}">WQI ${w3.WQI.toFixed(0)}</div><div class="bigs">S2 on 14 Dec: ${w3.turbidity.toFixed(0)} NTU, ${(w3.turbidity/5).toFixed(0)}× the limit</div>
+  <p>Upstream (S1) and downstream (S3) stayed near 24–28 NTU, but S2 reached <b>68 NTU</b>. Something local, between S1 and S3, was adding sediment at the intake site that day.</p>
+  <p class="src">Mean of 2 readings. One day; weeks 4–8 will show whether it repeats.</p>`},
+ {k:"why",kick:"What drives the index",t:"One parameter decides the class",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-10",
+  b:`<div class="chart">${hbars([1,2,3].map(w=>["Week "+w,ST.map(s=>Math.round(shareT(wk(w,s.id))))]),100,"%",["#74c2a8","#f0b232","#b38dc1"])}</div><div class="leg">${ST.map((s,i)=>`<span><i style="background:${["#74c2a8","#f0b232","#b38dc1"][i]}"></i>${s.id}</span>`).join("")}</div>
+  <p>Turbidity makes up most of every station-week's WQI. Fix the turbidity and the river moves up the scale; the other four parameters barely move it.</p>`},
+ {k:"fix",kick:"What it would take",t:"About 8 NTU for a Good WQI",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-14",
+  b:`<div class="big">≈ 8 NTU</div><div class="bigs">turbidity at which S2 would reach "Good" (WQI ≤ 100)</div>
+  <p>That means the river is usable as a raw-water source for Kabacan only <b>with treatment</b>: coagulation, settling and filtration to bring turbidity down, then disinfection.</p>
+  <p><a href="#calc">Try it in the WQI calculator ↓</a></p>`},
+ {k:"ml",kick:"Machine learning",t:"A model can't see mud without a turbidimeter",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-14",
+  b:`<div class="chart">${hbars([["Tree, all 5",[92]],["Turbidity rule",[92]],["Forest, all 5",[64]],["Forest, no turb.",[39]],["Tree, no turb.",[25]],["Guessing",[43]]],100,"%",["#f3d58b"])}</div>
+  <p>Each reading was predicted by a model that never saw its sampling day. With turbidity, the Decision Tree gets 33 of 36 right, exactly like a simple two-split turbidity rule. Without turbidity, no model beats guessing.</p>
+  <p class="src">Nested leave-one-day-out CV, n = 36, four sampling days: preliminary.</p>`},
+ {k:"next",kick:"Next",t:"Weeks 4–8, and a logger at S2",lon:124.8436,lat:7.116,view:"over",day:"2026-12-14",
+  b:`<p>Five more weeks will cover dry and wet spells, test whether the 14 Dec spike at S2 repeats, and give the models enough sampling days to be judged fairly.</p>
+  <p>A continuous turbidity logger at the proposed intake would show how fast the river clears after rain, which is what an intake schedule for the Kabacan Water District needs.</p>
+  <p><a href="#data">Explore the stations, rain and readings ↓</a></p>`}];
+side.innerHTML=CHAP.map((c,i)=>`<section class="chap" id="ch-${c.k}"><div class="hd"><span class="n"><span>${i+1}</span></span><div><p class="kick">${c.kick}</p><h3>${c.t}</h3></div></div>${c.b}</section>`).join("");
 if(!window.THREE||!THREE.OrbitControls){load.textContent="3D needs WebGL and could not start here."}
 else{
  const img=src=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
  const js=src=>fetch(src).then(r=>r.json()).catch(()=>null);
- Promise.all([img("dem_rg.png"),img("base_s2_2023.jpg"),img("hillshade.png"),js("catchment.geojson"),js("streams_strahler.json"),js("river.geojson")]).then(build);
- function build([dem,sat,hill,catchm,streams,river]){
+ Promise.all([img("dem_rg.png"),img("base_s2_2023.jpg"),img("hillshade.png"),js("catchment.geojson"),js("streams_strahler.json"),js("river.geojson"),js("rivers_flow.json")]).then(build);
+ function build([dem,sat,hill,catchm,streams,river,rflow]){
   if(!dem){load.textContent="Elevation data missing.";return}
   const c=document.createElement("canvas");c.width=dem.width;c.height=dem.height;const g=c.getContext("2d");g.drawImage(dem,0,0);
   const px=g.getImageData(0,0,c.width,c.height).data,DW=c.width,DH=c.height;
@@ -195,62 +293,164 @@ else{
   const elevAt=(lon,lat)=>elev(Math.max(0,Math.min(DW-1,Math.round((lon-X0)/(X1-X0)*(DW-1)))),Math.max(0,Math.min(DH-1,Math.round((Y1-lat)/(Y1-Y0)*(DH-1)))));
   const NX=360,NY=180,geo=new THREE.PlaneGeometry(WKM,HKM,NX-1,NY-1);geo.rotateX(-Math.PI/2);
   const H=new Float32Array(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)H[j*NX+i]=elev(Math.round(i*(DW-1)/(NX-1)),Math.round(j*(DH-1)/(NY-1)));
-  const pos=geo.attributes.position;let ex=3;
+  const pos=geo.attributes.position;let ex=3,rvSetEx=null;
   const tc=document.createElement("canvas");tc.width=CW;tc.height=CH;const t=tc.getContext("2d");
   const tex=new THREE.CanvasTexture(tc);tex.anisotropy=4;
-  const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));stage.insertBefore(R.domElement,stage.firstChild);
-  const SC=new THREE.Scene();SC.fog=new THREE.Fog(0x061416,60,140);
+  const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));fig.insertBefore(R.domElement,fig.firstChild);
+  const SC=new THREE.Scene();SC.fog=new THREE.Fog(0x161b30,62,140);
   const cam=new THREE.PerspectiveCamera(45,1,0.05,400);
   const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.47;ctl.minDistance=1.2;ctl.maxDistance=110;
-  SC.add(new THREE.AmbientLight(0xffffff,0.62));const sun=new THREE.DirectionalLight(0xffffff,0.75);sun.position.set(-30,40,-20);SC.add(sun);
-  SC.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex})));
-  const skirt=new THREE.Mesh(new THREE.BoxGeometry(WKM,0.6,HKM),new THREE.MeshLambertMaterial({color:0x163236}));skirt.position.y=-0.31;SC.add(skirt);
-  // texture
+  SC.add(new THREE.AmbientLight(0xfff3dc,0.6));const sun=new THREE.DirectionalLight(0xffe2b0,0.8);sun.position.set(-30,40,-20);SC.add(sun);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex}));SC.add(mesh);
+  const skirt=new THREE.Mesh(new THREE.BoxGeometry(WKM,0.6,HKM),new THREE.MeshLambertMaterial({color:0x2a2f45}));skirt.position.y=-0.31;SC.add(skirt);
   const line=(cs,w,col)=>{if(!cs||cs.length<2)return;t.strokeStyle=col;t.lineWidth=w;t.beginPath();cs.forEach((p,i)=>i?t.lineTo(cx(p[0]),cy(p[1])):t.moveTo(cx(p[0]),cy(p[1])));t.stroke()};
   (function paint(){
-   t.fillStyle="#1b2b2c";t.fillRect(0,0,CW,CH);const sx=Math.round(cx(125.249));
+   t.fillStyle="#2a2f45";t.fillRect(0,0,CW,CH);const sx=Math.round(cx(125.249));
    if(sat){t.fillStyle="#4d6b45";t.fillRect(sx,0,CW-sx,CH);t.drawImage(sat,0,0,sat.width*(125.249-X0)/(X1-X0),sat.height,0,0,sx,CH)}
    if(hill){t.globalAlpha=0.35;t.drawImage(hill,0,0,CW,CH);t.globalAlpha=0.9;t.drawImage(hill,hill.width*(125.249-X0)/(X1-X0),0,hill.width*(X1-125.249)/(X1-X0),hill.height,sx,0,CW-sx,CH);t.globalAlpha=1}
+   // warm twilight grade
+   t.globalCompositeOperation="soft-light";t.fillStyle="rgba(255,214,150,.35)";t.fillRect(0,0,CW,CH);t.globalCompositeOperation="source-over";
    t.lineJoin="round";t.lineCap="round";
-   if(streams)streams.forEach(s=>line(s.c,[0,0.8,1.3,2.1,3.2][s.o]||1,"rgba(120,200,255,.9)"));
-   if(river)river.features.forEach(f=>{const g=f.geometry;(g.type==="LineString"?[g.coordinates]:g.coordinates).forEach(c=>line(c,2.6,"#2f8cff"))});
-   if(catchm)catchm.features.forEach(f=>{const g=f.geometry;(g.type==="Polygon"?[g.coordinates]:g.coordinates).forEach(p=>line(p[0],2.2,"#ffd400"))});
+   if(streams&&!rflow)streams.forEach(s=>line(s.c,[0,0.8,1.3,2.1,3.2][s.o]||1,"rgba(120,200,255,.9)"));
+   if(river&&!rflow)river.features.forEach(f=>{const g=f.geometry;(g.type==="LineString"?[g.coordinates]:g.coordinates).forEach(c=>line(c,2.6,"#4cc2f1"))});
+   if(catchm)catchm.features.forEach(f=>{const g=f.geometry;(g.type==="Polygon"?[g.coordinates]:g.coordinates).forEach(p=>{line(p[0],6,"rgba(243,213,139,.25)");line(p[0],2.2,"#f3d58b")})});
    tex.needsUpdate=true})();
-  // station columns
+  // ---- station columns ----
   const cols=ST.map(s=>{
-   const m=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.085,1,20),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x222222}));SC.add(m);
-   const cap=new THREE.Mesh(new THREE.SphereGeometry(0.11,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));SC.add(cap);
-   const el=document.createElement("div");el.className="pin";stage.appendChild(el);el.onclick=()=>{document.getElementById("map").scrollIntoView({behavior:"smooth"});pick(s.id)};
+   const m=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.085,1,6),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x332a18}));SC.add(m);
+   const cap=new THREE.Mesh(new THREE.OctahedronGeometry(0.15),new THREE.MeshBasicMaterial({color:0xffffff}));SC.add(cap);
+   const el=document.createElement("div");el.className="pin";fig.appendChild(el);el.onclick=()=>{document.getElementById("data").scrollIntoView({behavior:"smooth"});pick(s.id)};
    return{s,m,cap,el}});
-  const HSCALE=1/320; // 1 scene unit per 320 WQI points
+  const HSCALE=1/460;
   function place(){cols.forEach(o=>{const r=wk(WEEK,o.s.id),h=Math.max(0.05,r.WQI*HSCALE),y0=elevAt(o.s.lon,o.s.lat)/1000*ex;
-   o.m.scale.y=h;o.m.position.set(wx(o.s.lon),y0+h/2,wz(o.s.lat));o.cap.position.set(wx(o.s.lon),y0+h,wz(o.s.lat));
+   o.m.scale.y=h;o.m.position.set(wx(o.s.lon),y0+h/2,wz(o.s.lat));o.cap.position.set(wx(o.s.lon),y0+h+0.1,wz(o.s.lat));
    const col=new THREE.Color(ccol(r.WQI_class));o.m.material.color=col;o.cap.material.color=col;
-   o.el.innerHTML=`${o.s.id} · WQI ${r.WQI.toFixed(0)}<small>${r.WQI_class} · ${r.turbidity.toFixed(1)} NTU</small>`;o.top=new THREE.Vector3(wx(o.s.lon),y0+h+0.08,wz(o.s.lat))})}
-  const setEx=e=>{ex=e;for(let k=0;k<pos.count;k++)pos.setY(k,H[k]/1000*ex);pos.needsUpdate=true;geo.computeVertexNormals();place()};
-  setEx(3);setWeekCbs.push(place);
+   o.el.innerHTML=`<i style="background:${ccol(r.WQI_class)}"></i>${o.s.id} · ${r.WQI.toFixed(0)}<small>${r.WQI_class} · ${r.turbidity.toFixed(1)} NTU</small>`;o.top=new THREE.Vector3(wx(o.s.lon),y0+h+0.26,wz(o.s.lat))})}
+  const setEx=e=>{ex=e;for(let k=0;k<pos.count;k++)pos.setY(k,H[k]/1000*ex);pos.needsUpdate=true;geo.computeVertexNormals();place();if(rvSetEx)rvSetEx()};
+  setWeekCbs.push(place);
   document.getElementById("exag").oninput=e=>{document.getElementById("exv").textContent=e.target.value;setEx(+e.target.value)};
-  // views
+  // ---- animated river: water ribbons + sediment grains ----
+  const RV={on:!!rflow,load:0.35,flow:0.3,tl:0.35,tf:0.3,play:null,day:0};
+  const reduceM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const rseg=(rflow&&rflow.s)||[];
+  const meshH=(lon,lat)=>{const fx=Math.max(0,Math.min(NX-1.001,(lon-X0)/(X1-X0)*(NX-1))),fy=Math.max(0,Math.min(NY-1.001,(Y1-lat)/(Y1-Y0)*(NY-1)));const i=Math.floor(fx),j=Math.floor(fy),u=fx-i,v=fy-j;
+   const a=H[j*NX+i],b=H[(j+1)*NX+i],c=H[(j+1)*NX+i+1],d=H[j*NX+i+1];return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v)};
+  const SG=rseg.map(s=>{const n=s.c.length,x=new Float32Array(n),z=new Float32Array(n),h=new Float32Array(n),nx=new Float32Array(n),nz=new Float32Array(n),w=new Float32Array(n),d=new Float32Array(n);
+   for(let k=0;k<n;k++){x[k]=wx(s.c[k][0]);z[k]=wz(s.c[k][1]);h[k]=meshH(s.c[k][0],s.c[k][1])/1000;w[k]=0.022+0.13*Math.pow(s.a[k],0.85)+0.012*s.o}
+   for(let k=n-1;k>0;k--)h[k-1]=Math.max(h[k-1],h[k]);
+   for(let k=0;k<n;k++){const a=Math.max(0,k-1),b=Math.min(n-1,k+1);let tx=x[b]-x[a],tz=z[b]-z[a];const L=Math.hypot(tx,tz)||1;nx[k]=-tz/L;nz[k]=tx/L;if(k)d[k]=d[k-1]+Math.hypot(x[k]-x[k-1],z[k]-z[k-1])}
+   return{s,n,x,z,h,nx,nz,w,d}});
+  let rvTick=()=>{};
+  if(SG.length){
+   const mkRibbon=scale=>{let nv=0;SG.forEach(g=>nv+=g.n*2);const P2=new Float32Array(nv*3),N2=new Float32Array(nv*2),D=new Float32Array(nv),X=new Float32Array(nv),F=new Float32Array(nv),Ar=new Float32Array(nv),I=[];let o=0;
+    SG.forEach(g=>{for(let k=0;k<g.n;k++){for(let sd=-1;sd<=1;sd+=2){const v=o+k*2+(sd>0?1:0);D[v]=g.d[k];X[v]=sd;F[v]=g.s.f[k];Ar[v]=g.s.a[k]}if(k<g.n-1){const a=o+k*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}}o+=g.n*2});
+    const gg=new THREE.BufferGeometry();gg.setAttribute("position",new THREE.BufferAttribute(P2,3));gg.setAttribute("aN",new THREE.BufferAttribute(N2,2));gg.setAttribute("aD",new THREE.BufferAttribute(D,1));gg.setAttribute("aX",new THREE.BufferAttribute(X,1));gg.setAttribute("aF",new THREE.BufferAttribute(F,1));gg.setAttribute("aA",new THREE.BufferAttribute(Ar,1));gg.setIndex(I);gg.userData.scale=scale;return gg};
+   const LIFT=()=>0.006*ex+0.008;
+   const placeRibbon=gg=>{const P2=gg.attributes.position.array,N2=gg.attributes.aN.array,sc=gg.userData.scale;let o=0;SG.forEach(g=>{for(let k=0;k<g.n;k++){const y=g.h[k]*ex+LIFT();for(let sd=-1;sd<=1;sd+=2){const vi=o+k*2+(sd>0?1:0),v=vi*3,hw=g.w[k]*sc;P2[v]=g.x[k];P2[v+1]=y;P2[v+2]=g.z[k];N2[vi*2]=g.nx[k]*hw*sd;N2[vi*2+1]=g.nz[k]*hw*sd}}o+=g.n*2});gg.attributes.position.needsUpdate=true;gg.attributes.aN.needsUpdate=true;gg.computeBoundingSphere();gg.boundingSphere.radius+=3};
+   const U={uT:{value:0},uLoad:{value:RV.load},uFlow:{value:RV.flow},uW:{value:1}};
+   const VS=`attribute float aD,aX,aF,aA;attribute vec2 aN;uniform float uW;varying float vD,vX,vF,vA;void main(){vD=aD;vX=aX;vF=aF;vA=aA;vec3 p=position;p.xz+=aN*uW;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`;
+   const NOISE=`float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+vec2(1.,1.)),f.x),f.y);}`;
+   const waterMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:VS,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
+    fragmentShader:`uniform float uT,uLoad,uFlow;varying float vD,vX,vF,vA;${NOISE}
+    void main(){float sp=uT*(0.35+2.6*uFlow)*(0.55+0.9*vA);float s=vD*9.0-sp;
+     float w=nz(vec2(s,vX*1.5+3.1))*0.62+nz(vec2(s*2.7+1.7,vX*3.2))*0.38;
+     float streak=smoothstep(0.62,0.97,nz(vec2(vD*4.0-sp*0.8,vX*5.0+7.0)));
+     float turb=clamp(uLoad*(0.45+0.8*vF),0.0,1.0);
+     vec3 clear=mix(vec3(0.10,0.42,0.72),vec3(0.36,0.84,0.96),w);
+     vec3 mud=mix(vec3(0.40,0.24,0.10),vec3(0.86,0.62,0.32),w);
+     vec3 c=mix(clear,mud,turb);c+=vec3(1.0,0.95,0.8)*streak*mix(0.35,0.18,turb);
+     float ax=abs(vX);c*=mix(0.7,1.0,1.0-smoothstep(0.55,1.0,ax));
+     gl_FragColor=vec4(c,(0.78+0.2*vA)*(1.0-smoothstep(0.82,1.0,ax)));}`});
+   const haloMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:VS,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+    fragmentShader:`uniform float uT,uLoad,uFlow;varying float vD,vX,vF,vA;${NOISE}
+    void main(){float g=pow(1.0-abs(vX),2.2);float p=0.6+0.4*nz(vec2(vD*3.0-uT*(0.3+1.8*uFlow),vX*2.0));
+     vec3 c=mix(vec3(0.30,0.76,0.95),vec3(0.95,0.70,0.30),clamp(uLoad*(0.3+vF),0.0,1.0));
+     gl_FragColor=vec4(c*g*p*(0.12+0.3*uLoad*(0.4+vA)),1.0);}`});
+   const rGeo=mkRibbon(1),hGeo=mkRibbon(2.6);placeRibbon(rGeo);placeRibbon(hGeo);
+   const halo=new THREE.Mesh(hGeo,haloMat),water=new THREE.Mesh(rGeo,waterMat);halo.renderOrder=2;water.renderOrder=3;SC.add(halo);SC.add(water);
+   const NG=Math.min(7000,Math.max(1500,Math.round(SG.reduce((a,g)=>a+g.n,0)*0.6)));
+   const cdf=[];let tot=0;SG.forEach((g,gi)=>{for(let k=1;k<g.n;k++){const inc=Math.max(0,g.s.f[k]-g.s.f[k-1])*40+0.004+0.02*g.s.f[k];tot+=inc;cdf.push([tot,gi,k])}});
+   const spawn=p=>{const r=Math.random()*tot;let lo=0,hi=cdf.length-1;while(lo<hi){const m=(lo+hi)>>1;cdf[m][0]<r?lo=m+1:hi=m}p.g=cdf[lo][1];p.u=cdf[lo][2]-Math.random();p.l=(Math.random()*2-1)*0.75;p.v=0.6+Math.random()*0.8;p.age=0};
+   function step(p,dt){let g=SG[p.g];const sp=(0.25+2.2*RV.flow)*(0.5+g.s.a[Math.min(g.n-1,Math.max(0,Math.floor(p.u)))])*p.v;p.u+=dt*sp/0.055;p.age+=dt;let gd=0;
+    while(p.u>=g.n-1){const nx=g.s.n;if(!nx||p.age>90||gd++>8){spawn(p);return}const ov=p.u-(g.n-1);p.g=nx[0];p.u=Math.min(nx[1],SG[nx[0]].n-1.01)+ov;g=SG[p.g]}}
+   const GR=[];for(let i=0;i<NG;i++){const p={};spawn(p);GR.push(p)}
+   for(let it=0;it<300;it++)GR.forEach(p=>step(p,0.15));
+   const gPos=new Float32Array(NG*3),gSz=new Float32Array(NG),gFl=new Float32Array(NG);
+   const gGeo=new THREE.BufferGeometry();gGeo.setAttribute("position",new THREE.BufferAttribute(gPos,3));gGeo.setAttribute("aS",new THREE.BufferAttribute(gSz,1));gGeo.setAttribute("aF",new THREE.BufferAttribute(gFl,1));
+   const gMat=new THREE.ShaderMaterial({uniforms:{uLoad:U.uLoad,uPR:{value:Math.min(2,devicePixelRatio)}},transparent:true,depthWrite:false,
+    vertexShader:`attribute float aS,aF;uniform float uLoad,uPR;varying float vF;void main(){vF=aF;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=min(uPR*7.0,uPR*aS*(0.6+0.8*uLoad)*(60.0/max(4.0,-mv.z)));}`,
+    fragmentShader:`uniform float uLoad;varying float vF;void main(){vec2 q=gl_PointCoord-0.5;float r=dot(q,q);if(r>0.25)discard;float a=smoothstep(0.25,0.02,r);vec3 c=mix(vec3(1.0,0.86,0.58),vec3(0.70,0.42,0.16),vF);gl_FragColor=vec4(c,a*(0.25+0.75*uLoad));}`});
+   const grains=new THREE.Points(gGeo,gMat);grains.renderOrder=4;grains.frustumCulled=false;SC.add(grains);
+   function placeGrains(){const act=Math.round(NG*(0.15+0.85*RV.load));gGeo.setDrawRange(0,act);
+    for(let i=0;i<act;i++){const p=GR[i],g=SG[p.g],k=Math.max(0,Math.min(g.n-2,Math.floor(p.u))),tt=Math.max(0,Math.min(1,p.u-k)),hw=(g.w[k]*(1-tt)+g.w[k+1]*tt)*p.l*U.uW.value;
+     gPos[i*3]=g.x[k]+(g.x[k+1]-g.x[k])*tt+g.nx[k]*hw;gPos[i*3+1]=(g.h[k]+(g.h[k+1]-g.h[k])*tt)*ex+LIFT()+0.008;gPos[i*3+2]=g.z[k]+(g.z[k+1]-g.z[k])*tt+g.nz[k]*hw;
+     const f=g.s.f[k];gSz[i]=1.1+2.6*f*f+1.2*g.s.a[k];gFl[i]=f}
+    gGeo.attributes.position.needsUpdate=true;gGeo.attributes.aS.needsUpdate=true;gGeo.attributes.aF.needsUpdate=true}
+   rvSetEx=()=>{placeRibbon(rGeo);placeRibbon(hGeo)};
+   let T0=performance.now();
+   rvTick=()=>{const n=performance.now(),dt=Math.min(0.05,(n-T0)/1000);T0=n;
+    RV.load+=(RV.tl-RV.load)*Math.min(1,dt*2.5);RV.flow+=(RV.tf-RV.flow)*Math.min(1,dt*2.5);if(RV.play)RV.play(dt);
+    U.uW.value=Math.max(0.22,Math.min(2.6,cam.position.distanceTo(ctl.target)/17));U.uT.value+=dt*(reduceM?0.15:1);U.uLoad.value=RV.load;U.uFlow.value=RV.flow;
+    const sdt=dt*(reduceM?0.15:1);for(let i=0;i<NG;i++)step(GR[i],sdt);placeGrains()};
+  }
+  // ---- day player ----
+  const rpb=document.getElementById("rpbtn"),rday=document.getElementById("rday"),rbar=document.getElementById("rbar");
+  const lvl=m=>m<0.4?"low":m<0.6?"moderate":m<0.8?"high":"very high";
+  function setDay(i,instant){RV.day=i;const d=DAYS[i],tr=turbOn(d),rn=RAIN[d];RV.tl=mudOf(tr.t);RV.tf=flowOf(i);if(instant){RV.load=RV.tl;RV.flow=RV.tf}
+   const w=weekOf(d);if(w!==WEEK)setWeek(w);
+   rday.innerHTML=`<b>${dname(d)}</b><span>rain upstream ${rn?rn.up.toFixed(0)+" mm":"–"}</span><span class="sl">turbidity ${tr.obs?"":"≈"}${tr.t.toFixed(0)} NTU <small>(3-station mean${tr.obs?"":", interpolated"})</small></span>${tr.obs?`<em>sampled · week ${w}</em>`:""}`;
+   rbar.style.width=(100*i/(DAYS.length-1))+"%"}
+  function stop(){RV.play=null;rpb.textContent="▶ Play 25 Nov – 14 Dec";rpb.setAttribute("aria-pressed","false")}
+  function play(){if(RV.play){stop();return}let i=0,acc=0;setDay(i);rpb.textContent="❚❚ Pause";rpb.setAttribute("aria-pressed","true");
+   RV.play=dt=>{acc+=dt;if(acc>(SAMP[DAYS[i]]?2.2:0.9)){acc=0;i++;if(i>=DAYS.length){stop();return}setDay(i)}}}
+  rpb.onclick=play;
+  wkbar.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;stop();const w=+b.dataset.w;setDay(DAYS.indexOf(w===1?"2026-12-02":w===2?"2026-12-10":"2026-12-14"))});
+  setDay(DAYS.indexOf("2026-12-02"),true);
+  // ---- views ----
   const mid={lon:124.848,lat:7.118};
-  const views={stn:{p:[wx(mid.lon)+0.6,3.6,wz(mid.lat)+6.2],t:[wx(mid.lon),0.5,wz(mid.lat)]},over:{p:[6,30,34],t:[0,0,0]}};
-  let fly=null;const go=k=>{const v=views[k];fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...v.p),t1:new THREE.Vector3(...v.t),s:performance.now()};
-   document.getElementById("v-stn").setAttribute("aria-pressed",k==="stn");document.getElementById("v-over").setAttribute("aria-pressed",k==="over")};
-  cam.position.set(...views.stn.p);ctl.target.set(...views.stn.t);
+  const V={stn:[[wx(mid.lon)+0.6,3.6,wz(mid.lat)+6.2],[wx(mid.lon),0.5,wz(mid.lat)]],over:[[6,30,34],[0,0,0]]};
+  let fly=null;function go(k){const [p,tg]=V[k];fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...tg),s:performance.now()};
+   document.getElementById("v-stn").setAttribute("aria-pressed",k==="stn");document.getElementById("v-over").setAttribute("aria-pressed",k==="over")}
   document.getElementById("v-stn").onclick=()=>go("stn");document.getElementById("v-over").onclick=()=>go("over");
   const spin=document.getElementById("v-spin");spin.onclick=()=>{const on=spin.getAttribute("aria-pressed")!=="true";spin.setAttribute("aria-pressed",on);ctl.autoRotate=on;ctl.autoRotateSpeed=0.6};
-  // hover elevation
-  const ray=new THREE.Raycaster(),mv=new THREE.Vector2(),hud=document.getElementById("hud");
-  R.domElement.addEventListener("pointermove",e=>{const b=R.domElement.getBoundingClientRect();mv.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObject(SC.children[2])[0];
+  // hover
+  const ray=new THREE.Raycaster(),mv=new THREE.Vector2(),hud=document.getElementById("hud");let last=0;
+  R.domElement.addEventListener("pointermove",e=>{const n=performance.now();if(n-last<60)return;last=n;const b=R.domElement.getBoundingClientRect();mv.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObject(mesh)[0];
    if(h){const lon=X0+(h.point.x+WKM/2)/WKM*(X1-X0),lat=Y0+(-h.point.z+HKM/2)/HKM*(Y1-Y0);hud.textContent=`${lat.toFixed(4)}°N ${lon.toFixed(4)}°E · ${elevAt(lon,lat)} m`}});
-  function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
-  addEventListener("resize",size);size();load.remove();
+  function size(){const w=fig.clientWidth,h=fig.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();const k=Math.max(1,1.9/cam.aspect);V.over=[[6*k,30*k,34*k],[0,0,0]]}
+  new ResizeObserver(size).observe(fig);size();
+  cam.position.set(...V.stn[0]);ctl.target.set(...V.stn[1]);setEx(3);load.remove();
+  // ---- chapters drive the map ----
+  const lead=document.getElementById("lead");
+  CHAP.forEach((c,i)=>{const m=document.createElement("button");m.className="mk";m.innerHTML=`<span>${i+1}</span>`;m.setAttribute("aria-label",c.t);
+   m.onclick=()=>{const el=document.getElementById("ch-"+c.k);side.scrollTo({top:el.offsetTop-side.offsetTop,behavior:"smooth"});if(getComputedStyle(side).overflowY!=="auto")el.scrollIntoView({behavior:"smooth"})};fig.appendChild(m);c.mk=m;c.el=document.getElementById("ch-"+c.k)});
+  let cur=null;
+  function activate(c){if(cur===c)return;cur=c;CHAP.forEach(o=>{o.el.classList.toggle("on",o===c);o.mk.classList.toggle("on",o===c)});
+   stop();if(c.k==="src"&&!reduceM)play();else setDay(DAYS.indexOf(c.day));
+   go(c.view)}
+  const pickCh=()=>{const r=side.getBoundingClientRect(),y0=Math.max(r.top,0)+Math.min(r.height,innerHeight)*0.3;let best=CHAP[0];CHAP.forEach(c=>{if(c.el.getBoundingClientRect().top<=y0)best=c});activate(best)};
+  side.addEventListener("scroll",()=>requestAnimationFrame(pickCh),{passive:true});addEventListener("scroll",()=>requestAnimationFrame(pickCh),{passive:true});
+  const pv=new THREE.Vector3();
+  function leaders(){const fr=fig.getBoundingClientRect(),sr=stage.getBoundingClientRect(),wide=getComputedStyle(document.getElementById("leaders")).display!=="none";let d="";
+   const seen=[];
+   CHAP.forEach(c=>{pv.set(wx(c.lon),elevAt(c.lon,c.lat)/1000*ex+0.12,wz(c.lat)).project(cam);
+    let x=(pv.x+1)/2*fr.width,y=(1-pv.y)/2*fr.height;const key=c.lon+","+c.lat;
+    const dup=seen.includes(key);seen.push(key);
+    const inside=pv.z<1&&x>4&&x<fr.width-4&&y>4&&y<fr.height-4;
+    c.mk.style.display=inside&&(c===cur||!dup&&!CHAP.some(o=>o===cur&&o.lon+","+o.lat===key))?"":"none";c.mk.style.left=x+"px";c.mk.style.top=y+"px";
+    if(c===cur&&inside&&wide&&!fly){const sd=side.getBoundingClientRect(),hd=c.el.querySelector(".hd").getBoundingClientRect();
+     const sy=Math.min(Math.max(hd.top+hd.height/2,sd.top+20),sd.bottom-20)-sr.top,sx=sd.left-sr.left,ex2=fr.left-sr.left+x+19,ey=fr.top-sr.top+y;
+     d=`M${sx},${sy} C${sx-70},${sy} ${ex2+90},${ey} ${ex2},${ey}`}});
+   lead.setAttribute("d",d)}
+  let vis=true;new IntersectionObserver(es=>{vis=es[0].isIntersecting}).observe(fig);
   const v=new THREE.Vector3();
-  (function loop(now){requestAnimationFrame(loop);
+  (function loop(now){requestAnimationFrame(loop);if(!vis)return;
    if(fly){const k=Math.min(1,(now-fly.s)/1400),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1)fly=null}
-   ctl.update();R.render(SC,cam);
-   const w=stage.clientWidth,h=stage.clientHeight;
-   cols.forEach((o,i)=>{v.copy(o.top).project(cam);const vis=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1;o.el.style.display=vis?"":"none";
-    o.el.style.left=((v.x+1)/2*w)+"px";o.el.style.top=((1-v.y)/2*h-4-i*0)+"px"})})(performance.now());
+   ctl.update();rvTick();cols.forEach(o=>o.cap.rotation.y+=0.01);R.render(SC,cam);
+   const w=fig.clientWidth,h=fig.clientHeight;
+   cols.forEach(o=>{if(!o.top)return;v.copy(o.top).project(cam);const on=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1;o.el.style.display=on?"":"none";o.el.style.left=((v.x+1)/2*w)+"px";o.el.style.top=((1-v.y)/2*h)+"px"});
+   leaders()})(performance.now());
+  pickCh();
  }
 }
 
@@ -260,7 +460,7 @@ const esri=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Wor
 const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
 const ZB=[[7.104,124.825],[7.130,124.862]];
 const s2={"Sentinel-2, 1 Dec 2026":L.imageOverlay("s2_20261201.jpg",ZB,{opacity:.95}),"Sentinel-2, 8 Dec 2026":L.imageOverlay("s2_20261208.jpg",ZB,{opacity:.95}),"Sentinel-2, 11 Dec 2026":L.imageOverlay("s2_20261211.jpg",ZB,{opacity:.95})};
-fetch("river.geojson").then(r=>r.json()).then(g=>L.geoJSON(g,{style:{color:"#2f8cff",weight:3,opacity:.8}}).addTo(map)).catch(()=>{});
+fetch("river.geojson").then(r=>r.json()).then(g=>L.geoJSON(g,{style:{color:"#4cc2f1",weight:3,opacity:.8}}).addTo(map)).catch(()=>{});
 L.control.layers({"Satellite (Esri)":esri,"Street map":osm},s2,{collapsed:true}).addTo(map);
 L.control.scale({imperial:false}).addTo(map);
 const mk={};
@@ -273,7 +473,7 @@ function colorMarkers(){ST.forEach(s=>{const r=wk(WEEK,s.id);mk[s.id].setStyle({
 const LIM={pH:[6.5,8.5],turbidity:5,TDS:600,DO:5,EC:900}, MAXV={pH:9,turbidity:80,TDS:700,DO:9,EC:1000};
 function pick(id){PICK=id;const s=ST.find(x=>x.id===id),r=wk(WEEK,id);
  const rows=P.map(p=>{const v=r[p],lim=Array.isArray(LIM[p])?LIM[p][1]:LIM[p],bad=p==="DO"?v<lim:p==="pH"?(v<6.5||v>8.5):v>lim;
-  return `<div class="prow"><span>${PLAB[p]}</span><div class="pbar"><i style="width:${Math.min(100,v/MAXV[p]*100)}%;background:${bad?"#d7301f":"#2a9d8f"}"></i><s style="left:${lim/MAXV[p]*100}%"></s></div><span>${v.toFixed(p==="pH"?2:1)} ${UNIT[p]}</span></div>`}).join("");
+  return `<div class="prow"><span>${PLAB[p]}</span><div class="pbar"><i style="width:${Math.min(100,v/MAXV[p]*100)}%;background:${bad?"#ef7a35":"#74c2a8"}"></i><s style="left:${lim/MAXV[p]*100}%"></s></div><span>${v.toFixed(p==="pH"?2:1)} ${UNIT[p]}</span></div>`}).join("");
  document.getElementById("stcard").innerHTML=`<h3>${s.id} · ${s.name}</h3><p style="margin:6px 0"><span class="badge" style="background:${ccol(r.WQI_class)}">${r.WQI_class}</span> WQI <b>${r.WQI.toFixed(1)}</b> · week ${WEEK} mean of ${r.n} readings</p>${rows}<p class="note">${s.lat.toFixed(5)}°N, ${s.lon.toFixed(5)}°E · water ${r.temp.toFixed(1)} °C</p>`}
 setWeekCbs.push(()=>{colorMarkers();pick(PICK)});colorMarkers();pick("S2");
 
@@ -282,16 +482,16 @@ setWeekCbs.push(()=>{colorMarkers();pick(PICK)});colorMarkers();pick("S2");
  const svg=document.getElementById("chart"),Wd=1100,Ht=360,L0=56,R0=56,T0=16,B0=44,iw=Wd-L0-R0;svg.setAttribute("viewBox",`0 0 ${Wd} ${Ht}`);
  const days=DATA.rain.map(r=>r.d),n=days.length,bw=iw/n,X=i=>L0+i*bw+bw/2,di=d=>days.indexOf(d);
  const rmax=Math.max(...DATA.rain.map(r=>r.up))*1.1,tmax=80,y1=T0,h1=110,y2=T0+h1+30,h2=Ht-B0-y2;
- const SC={S1:"#1b9e77",S2:"#d95f02",S3:"#7570b3"};let s="";
+ const SC={S1:"#74c2a8",S2:"#f0b232",S3:"#b38dc1"};let s="";
  s+=`<text x="${L0-8}" y="${y1+10}" text-anchor="end">${Math.round(rmax)} mm</text><text x="${L0-8}" y="${y1+h1}" text-anchor="end">0</text>`;
- DATA.rain.forEach((r,i)=>{const h=r.up/rmax*h1;s+=`<rect x="${L0+i*bw+2}" y="${y1+h1-h}" width="${bw-4}" height="${h}" fill="#4f9fd6"><title>${r.d}: ${r.up} mm upper catchment, ${r.st} mm at the stations</title></rect>`});
+ DATA.rain.forEach((r,i)=>{const h=r.up/rmax*h1;s+=`<rect x="${L0+i*bw+2}" y="${y1+h1-h}" width="${bw-4}" height="${h}" fill="#4cc2f1" fill-opacity=".75"><title>${r.d}: ${r.up} mm upper catchment, ${r.st} mm at the stations</title></rect>`});
  s+=`<line x1="${L0}" x2="${L0+iw}" y1="${y1+h1}" y2="${y1+h1}" stroke="currentColor" opacity=".3"/><text x="${L0}" y="${y1+h1+14}">Daily rain, upper catchment</text>`;
  [0,20,40,60,80].forEach(v=>{const y=y2+h2-v/tmax*h2;s+=`<line x1="${L0}" x2="${L0+iw}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${L0-8}" y="${y+4}" text-anchor="end">${v}</text>`});
- const yl=y2+h2-5/tmax*h2;s+=`<line x1="${L0}" x2="${L0+iw}" y1="${yl}" y2="${yl}" stroke="#d7301f" stroke-dasharray="5 4"/><text x="${L0+iw+4}" y="${yl+4}" fill="#d7301f" style="fill:#d7301f">5 NTU</text>`;
+ const yl=y2+h2-5/tmax*h2;s+=`<line x1="${L0}" x2="${L0+iw}" y1="${yl}" y2="${yl}" stroke="#ef7a35" stroke-dasharray="5 4"/><text x="${L0+iw+4}" y="${yl+4}" style="fill:#ef7a35">5 NTU</text>`;
  s+=`<text transform="translate(16 ${y2+h2/2}) rotate(-90)" text-anchor="middle">Turbidity (NTU)</text>`;
  const off={S1:-0.22,S2:0,S3:0.22};
  DATA.readings.forEach(r=>{const i=di(r.date);if(i<0)return;const x=X(i)+off[r.st]*bw*2,y=y2+h2-Math.min(r.turb,tmax)/tmax*h2;
-  s+=`<circle cx="${x}" cy="${y}" r="5" fill="${SC[r.st]}" stroke="#fff" stroke-width="1"><title>${r.st} ${r.date} ${r.time}: ${r.turb} NTU, WQI ${r.wqi} (${r.cls})</title></circle>`});
+  s+=`<circle cx="${x}" cy="${y}" r="5" fill="${SC[r.st]}" stroke="#141829" stroke-width="1.2"><title>${r.st} ${r.date} ${r.time}: ${r.turb} NTU, WQI ${r.wqi} (${r.cls})</title></circle>`});
  let lastL=-9;days.forEach((d,i)=>{const smp=DATA.readings.some(r=>r.date===d);if((i%3===0||smp)&&i-lastL>=2){s+=`<text x="${X(i)}" y="${Ht-B0+16}" text-anchor="middle"${smp?' style="font-weight:600"':''}>${d.slice(5).replace("-","/")}</text>`;lastL=i}});
  Object.entries(SC).forEach(([k,c],i)=>s+=`<circle cx="${L0+10+i*90}" cy="${Ht-10}" r="5" fill="${c}"/><text x="${L0+20+i*90}" y="${Ht-6}">${k}</text>`);
  svg.innerHTML=s})();
@@ -323,11 +523,11 @@ setWeekCbs.push(()=>{colorMarkers();pick(PICK)});colorMarkers();pick("S2");
  const X=v=>L0+v*iw;let s="";
  [0,.25,.5,.75,1].forEach(v=>s+=`<line x1="${X(v)}" x2="${X(v)}" y1="10" y2="${Ht-30}" stroke="currentColor" opacity=".08"/><text x="${X(v)}" y="${Ht-14}" text-anchor="middle" style="fill:var(--mut);font-size:12px">${v}</text>`);
  s+=`<line x1="${X(DATA.chance)}" x2="${X(DATA.chance)}" y1="10" y2="${Ht-30}" stroke="#777" stroke-dasharray="4 3"/><text x="${X(DATA.chance)+4}" y="${Ht-34}" style="fill:var(--mut);font-size:11px">proportional guess</text>`;
- order.forEach(([m,st,lab],i)=>{const r=DATA.ml.find(x=>x.model===m&&x.set===st);if(!r)return;const y=24+i*34,col=m==="Majority class"||m==="Turbidity only"?"#888":st==="A"?"#1f5fa8":"#c0632b";
+ order.forEach(([m,st,lab],i)=>{const r=DATA.ml.find(x=>x.model===m&&x.set===st);if(!r)return;const y=24+i*34,col=m==="Majority class"||m==="Turbidity only"?"#b4ab98":st==="A"?"#f3d58b":"#ef7a35";
   s+=`<text x="${L0-8}" y="${y+4}" text-anchor="end" style="fill:var(--ink);font-size:12px">${lab}</text><line x1="${X(r.boot_lo)}" x2="${X(r.boot_hi)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2"/><circle cx="${X(r.acc)}" cy="${y}" r="5" fill="${col}"/><text x="${X(r.boot_hi)+6}" y="${y+4}" style="fill:${col};font-size:12px">${r.acc.toFixed(2)}</text>`});
  svg.innerHTML=s;
  const lab=["Poor","Very poor","Unsuitable"];
- const cm=(k,id)=>{const m=DATA.cm[k];document.getElementById(id).innerHTML=`<table class="cm"><tr><th>Actual \\ predicted</th>${lab.map(l=>`<th>${l}</th>`).join("")}</tr>${m.map((row,i)=>`<tr><th>${lab[i]}</th>${row.map((v,j)=>`<td style="background:${i===j&&v?"rgba(31,95,168,"+Math.min(.85,v/18)+")":""};color:${i===j&&v>8?"#fff":""}">${v}</td>`).join("")}</tr>`).join("")}</table>`};
+ const cm=(k,id)=>{const m=DATA.cm[k];document.getElementById(id).innerHTML=`<table class="cm"><tr><th>Actual \\ predicted</th>${lab.map(l=>`<th>${l}</th>`).join("")}</tr>${m.map((row,i)=>`<tr><th>${lab[i]}</th>${row.map((v,j)=>`<td style="background:${i===j&&v?"rgba(211,169,82,"+Math.min(.85,v/18)+")":""};color:${i===j&&v>8?"#2a1d08":""}">${v}</td>`).join("")}</tr>`).join("")}</table>`};
  cm("Decision Tree|A","cmA");cm("Decision Tree|B","cmB")})();
 </script>
 </body>
