@@ -1,0 +1,9 @@
+feature_set,model,split,n,groups,accuracy,macro_f1,best
+A (all five parameters),Decision Tree,leave-one-day-out,36,4,0.9166666666666666,0.8839285714285715,"{'max_depth': 2, 'min_samples_leaf': 1}"
+A (all five parameters),Decision Tree,leave-one-week-out,36,3,0.8888888888888888,0.8638146167557933,"{'max_depth': 2, 'min_samples_leaf': 1}"
+A (all five parameters),Random Forest,leave-one-day-out,36,4,0.7222222222222222,0.5103785103785103,"{'max_depth': None, 'min_samples_leaf': 1}"
+A (all five parameters),Random Forest,leave-one-week-out,36,3,0.6111111111111112,0.4312699796570764,"{'max_depth': None, 'min_samples_leaf': 1}"
+B (no turbidity: probe + temperature + rain),Decision Tree,leave-one-day-out,36,4,0.6666666666666666,0.5281385281385281,"{'max_depth': 2, 'min_samples_leaf': 3}"
+B (no turbidity: probe + temperature + rain),Decision Tree,leave-one-week-out,36,3,0.4444444444444444,0.4044168391994479,"{'max_depth': 2, 'min_samples_leaf': 3}"
+B (no turbidity: probe + temperature + rain),Random Forest,leave-one-day-out,36,4,0.4722222222222222,0.35555555555555557,"{'max_depth': 3, 'min_samples_leaf': 3}"
+B (no turbidity: probe + temperature + rain),Random Forest,leave-one-week-out,36,3,0.4444444444444444,0.3432003432003432,"{'max_depth': 3, 'min_samples_leaf': 3}"
