@@ -125,7 +125,7 @@ footer{border-top:1px solid var(--line)}
  <svg class="leaders" id="leaders" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path id="lead" marker-end="url(#ah)"/></svg>
  <div class="fig3d orn" id="fig3d" aria-label="3D water-quality twin"><div class="load" id="load">Building terrain…</div>
   <div class="rplay glass" id="rplay"><button id="rpbtn" aria-pressed="false">▶ Play 25 Nov – 14 Dec</button><div class="rday" id="rday"></div><div class="rtrk"><i id="rbar"></i></div><div class="rleg"><i></i>clear → muddy water · moving grains = sediment carried downstream</div></div>
-  <div class="ctl"><button id="v-over">Catchment</button><button id="v-stn" aria-pressed="true">Stations</button><button id="v-spin" aria-pressed="false">Rotate</button></div>
+  <div class="ctl"><button id="v-over">Catchment</button><button id="v-stn" aria-pressed="true">Stations</button><button id="v-spin" aria-pressed="false">Rotate</button><button id="v-lu" aria-pressed="true">Land use</button></div>
   <div class="hud" id="hud">Drag to orbit · wheel to zoom</div>
   <div class="leg3d glass" id="leg3d"></div>
   <div class="wkbar glass" role="group" aria-label="Sampling week"></div>
@@ -221,7 +221,7 @@ const X0=124.80,X1=125.34,Y0=6.95,Y1=7.22,WKM=59.6,HKM=29.9,CW=2048,CH=1024;
 const wx=lon=>(lon-X0)/(X1-X0)*WKM-WKM/2, wz=lat=>-((lat-Y0)/(Y1-Y0)*HKM-HKM/2);
 const cx=lon=>(lon-X0)/(X1-X0)*CW, cy=lat=>(Y1-lat)/(Y1-Y0)*CH;
 const stage=document.getElementById("stage"),fig=document.getElementById("fig3d"),side=document.getElementById("side"),load=document.getElementById("load");
-document.getElementById("leg3d").innerHTML="<b>WQI class</b>"+CLS.slice(2).map(c=>`<span><i style="background:${c[2]}"></i>${c[1]}</span>`).join("")+`<span><i style="background:#efe2bf;box-shadow:0 0 0 1px #283044"></i>Catchment</span>`;
+document.getElementById("leg3d").innerHTML="<b>WQI class</b>"+CLS.slice(2).map(c=>`<span><i style="background:${c[2]}"></i>${c[1]}</span>`).join("")+`<span><i style="background:#efe2bf;box-shadow:0 0 0 1px #283044"></i>Catchment</span><b style="margin-top:4px">3D land use</b><span><i style="background:#3d7f45;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)"></i>Forest (WorldCover)</span><span><i style="background:#aaa173;border-radius:1px"></i>Farm plots (cropland)</span><span><i style="background:#d9cdb6;border-radius:1px;box-shadow:0 0 0 1px #9a8f78"></i>Buildings (OSM)</span>`;
 const wkbar=document.querySelector(".wkbar");
 [1,2,3].forEach(w=>{const b=document.createElement("button");b.textContent=`Week ${w}`;b.dataset.w=w;b.setAttribute("aria-pressed",w===WEEK);wkbar.appendChild(b)});
 const setWeekCbs=[];
@@ -254,7 +254,7 @@ const CHAP=[
  {k:"src",kick:"Where the water comes from",t:"Rain on Mt. Apo reaches the intake",lon:125.12,lat:7.02,view:"over",day:"2026-11-28",
   b:`<p>Everything that falls on the catchment (gold outline) drains past the stations, from the cropland plains to the steep slopes of the Mt. Apo range.</p>
   <p>The moving grains on the river are sediment being carried downstream. Their pattern follows the SuperMap sediment-flux layer: brown load builds wherever a bare slope feeds a stream.</p>
-  <p class="src">Catchment and Strahler streams: SuperMap iDesktopX hydrology on the Copernicus GLO-30 DEM. Sediment flux is a relative ranking, not tonnes.</p>`},
+  <p>Forest, farm plots and the town of Kabacan stand on the map where satellites see them: trees where ESA WorldCover maps tree cover, plots where it maps cropland, buildings from OpenStreetMap.</p><p class="src">Catchment and Strahler streams: SuperMap iDesktopX hydrology on the Copernicus GLO-30 DEM. Sediment flux is a relative ranking, not tonnes. Land-use symbols are enlarged so they show at map scale.</p>`},
  {k:"w1",kick:"Week 1 · 2 Dec",t:"Already Poor before the rains",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-02",week:1,
   b:`<div class="big">WQI ${w1.WQI.toFixed(0)}</div><div class="bigs">S2, week 1 · class <b style="color:${ccol(w1.WQI_class)}">${w1.WQI_class}</b></div>
   <div class="chart">${hbars(ST.map(s=>[s.id,[+wk(1,s.id).turbidity.toFixed(1)]]),80," NTU",[CLS[2][2]])}</div>
@@ -287,8 +287,8 @@ if(!window.THREE||!THREE.OrbitControls){load.textContent="3D needs WebGL and cou
 else{
  const img=src=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
  const js=src=>fetch(src).then(r=>r.json()).catch(()=>null);
- Promise.all([img("dem_rg.png"),img("base_s2_2023.jpg"),img("hillshade.png"),js("catchment.geojson"),js("streams_strahler.json"),js("river.geojson"),js("rivers_flow.json")]).then(build);
- function build([dem,sat,hill,catchm,streams,river,rflow]){
+ Promise.all([img("dem_rg.png"),img("base_s2_2023.jpg"),img("hillshade.png"),js("catchment.geojson"),js("streams_strahler.json"),js("river.geojson"),js("rivers_flow.json"),js("landuse3d.json")]).then(build);
+ function build([dem,sat,hill,catchm,streams,river,rflow,lu]){
   if(!dem){load.textContent="Elevation data missing.";return}
   const c=document.createElement("canvas");c.width=dem.width;c.height=dem.height;const g=c.getContext("2d");g.drawImage(dem,0,0);
   const px=g.getImageData(0,0,c.width,c.height).data,DW=c.width,DH=c.height;
@@ -318,6 +318,7 @@ else{
    if(river&&!rflow)river.features.forEach(f=>{const g=f.geometry;(g.type==="LineString"?[g.coordinates]:g.coordinates).forEach(c=>line(c,2.6,"#4cc2f1"))});
    if(catchm)catchm.features.forEach(f=>{const g=f.geometry;(g.type==="Polygon"?[g.coordinates]:g.coordinates).forEach(p=>{line(p[0],4,"rgba(40,48,68,.35)");line(p[0],2,"#efe2bf")})});
    tex.needsUpdate=true})();
+
   // ---- station columns ----
   const cols=ST.map(s=>{
    const m=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,1,20),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x222222}));SC.add(m);
@@ -329,7 +330,7 @@ else{
    o.m.scale.y=h;o.m.position.set(wx(o.s.lon),y0+h/2,wz(o.s.lat));o.cap.position.set(wx(o.s.lon),y0+h+0.1,wz(o.s.lat));
    const col=new THREE.Color(ccol(r.WQI_class));o.m.material.color=col;o.cap.material.color=col;
    o.el.innerHTML=`<i style="background:${ccol(r.WQI_class)}"></i>${o.s.id} · ${r.WQI.toFixed(0)}<small>${r.WQI_class} · ${r.turbidity.toFixed(1)} NTU</small>`;o.top=new THREE.Vector3(wx(o.s.lon),y0+h+0.26,wz(o.s.lat))})}
-  const setEx=e=>{ex=e;for(let k=0;k<pos.count;k++)pos.setY(k,H[k]/1000*ex);pos.needsUpdate=true;geo.computeVertexNormals();place();if(rvSetEx)rvSetEx()};
+  const setEx=e=>{ex=e;for(let k=0;k<pos.count;k++)pos.setY(k,H[k]/1000*ex);pos.needsUpdate=true;geo.computeVertexNormals();place();if(rvSetEx)rvSetEx();LU.forEach(l=>l.upd())};
   setWeekCbs.push(place);
   document.getElementById("exag").oninput=e=>{document.getElementById("exv").textContent=e.target.value;setEx(+e.target.value)};
   // ---- animated river: water ribbons + sediment grains ----
@@ -343,6 +344,41 @@ else{
    for(let k=n-1;k>0;k--)h[k-1]=Math.max(h[k-1],h[k]);
    for(let k=0;k<n;k++){const a=Math.max(0,k-1),b=Math.min(n-1,k+1);let tx=x[b]-x[a],tz=z[b]-z[a];const L=Math.hypot(tx,tz)||1;nx[k]=-tz/L;nz[k]=tx/L;if(k)d[k]=d[k-1]+Math.hypot(x[k]-x[k-1],z[k]-z[k-1])}
    return{s,n,x,z,h,nx,nz,w,d}});
+
+  // ---- 3D land use: forest trees, farm plots, town buildings (instanced) ----
+  const LU=[];const dm=new THREE.Object3D();
+  function mkInst(geo,mat,items,place){const m=new THREE.InstancedMesh(geo,mat,items.length);m.frustumCulled=false;
+   if(mat.vertexColors||items.some(i=>i.c))m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(items.length*3),3);
+   const col=new THREE.Color();const upd=()=>{items.forEach((it,i)=>{place(it,dm);dm.updateMatrix();m.setMatrixAt(i,dm.matrix);if(it.c&&m.instanceColor){col.set(it.c);m.setColorAt(i,col)}});m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true};
+   upd();SC.add(m);LU.push({m,upd});return m}
+  if(lu){
+   const gy=(lon,lat)=>meshH(lon,lat)/1000*ex;
+   // trees: cone crown on a short trunk, three greens
+   const TG=["#2f6b3a","#3d7f45","#285c33"];
+   const tr=lu.trees.map((t,i)=>({lon:t[0],lat:t[1],s:t[2],r:(i*2.399)%6.283,c:TG[i%3]}));
+   const crown=new THREE.ConeGeometry(0.022,0.065,6);crown.translate(0,0.044,0);
+   const trunk=new THREE.CylinderGeometry(0.004,0.004,0.014,4);trunk.translate(0,0.007,0);
+   mkInst(crown,new THREE.MeshLambertMaterial({color:0xffffff}),tr,(t,o)=>{o.position.set(wx(t.lon),gy(t.lon,t.lat),wz(t.lat));o.rotation.set(0,t.r,0);o.scale.setScalar(t.s)});
+   mkInst(trunk,new THREE.MeshLambertMaterial({color:0x6b4a2b}),tr.map(t=>({...t,c:null})),(t,o)=>{o.position.set(wx(t.lon),gy(t.lon,t.lat),wz(t.lat));o.rotation.set(0,0,0);o.scale.setScalar(t.s)});
+   // farms: low plots in crop colours with furrow ridges, and a small barn on every third plot
+   const FC=["#8fa86a","#aaa173","#7c9a5c","#9a8a68"];
+   const fa=lu.farms.map(f=>({lon:f[0],lat:f[1],r:f[2],c:FC[f[3]]}));
+   const plot=new THREE.BoxGeometry(0.17,0.006,0.12);plot.translate(0,0.003,0);
+   mkInst(plot,new THREE.MeshLambertMaterial({color:0xffffff}),fa,(f,o)=>{o.position.set(wx(f.lon),gy(f.lon,f.lat),wz(f.lat));o.rotation.set(0,f.r,0);o.scale.set(1,1,1)});
+   const rows=[];fa.forEach(f=>{for(let k=-2;k<=2;k++)rows.push({...f,k,c:null})});
+   const ridge=new THREE.BoxGeometry(0.155,0.005,0.005);ridge.translate(0,0.008,0);
+   mkInst(ridge,new THREE.MeshLambertMaterial({color:0x66784a}),rows,(f,o)=>{const dz=f.k*0.021;o.position.set(wx(f.lon)-Math.sin(f.r)*dz,gy(f.lon,f.lat),wz(f.lat)-Math.cos(f.r)*dz);o.rotation.set(0,f.r,0);o.scale.set(1,1,1)});
+   const barns=fa.filter((f,i)=>i%3===0);
+   const barn=new THREE.BoxGeometry(0.03,0.02,0.022);barn.translate(0,0.016,0);
+   const roof=new THREE.ConeGeometry(0.024,0.016,4);roof.rotateY(Math.PI/4);roof.translate(0,0.034,0);
+   const bp=(f,o)=>{o.position.set(wx(f.lon)+Math.cos(f.r)*0.1,gy(f.lon,f.lat),wz(f.lat)-Math.sin(f.r)*0.1);o.rotation.set(0,f.r,0);o.scale.set(1,1,1)};
+   mkInst(barn,new THREE.MeshLambertMaterial({color:0xb5523b}),barns,bp);mkInst(roof,new THREE.MeshLambertMaterial({color:0x6e3b2a}),barns,bp);
+   // town: OSM building points as small blocks with a few heights and roof colours
+   const BC=["#e8e1d2","#d9cdb6","#c8b9a0","#b9a58b","#9fb3c2"];
+   const bl=lu.bld.map((b,i)=>({lon:b[0],lat:b[1],h:0.6+((i*7)%10)/6,r:(i*1.3)%1.57,c:BC[i%5]}));
+   const box=new THREE.BoxGeometry(0.022,0.022,0.022);box.translate(0,0.011,0);
+   mkInst(box,new THREE.MeshLambertMaterial({color:0xffffff}),bl,(b,o)=>{o.position.set(wx(b.lon),gy(b.lon,b.lat),wz(b.lat));o.rotation.set(0,b.r,0);o.scale.set(1,b.h,1)});
+  }
   let rvTick=()=>{};
   if(SG.length){
    const mkRibbon=scale=>{let nv=0;SG.forEach(g=>nv+=g.n*2);const P2=new Float32Array(nv*3),N2=new Float32Array(nv*2),D=new Float32Array(nv),X=new Float32Array(nv),F=new Float32Array(nv),Ar=new Float32Array(nv),I=[];let o=0;
@@ -396,6 +432,7 @@ else{
     U.uW.value=Math.max(0.22,Math.min(2.6,cam.position.distanceTo(ctl.target)/17));U.uT.value+=dt*(reduceM?0.15:1);U.uLoad.value=RV.load;U.uFlow.value=RV.flow;
     const sdt=dt*(reduceM?0.15:1);for(let i=0;i<NG;i++)step(GR[i],sdt);placeGrains()};
   }
+  const luB=document.getElementById("v-lu");luB.onclick=()=>{const on=luB.getAttribute("aria-pressed")!=="true";luB.setAttribute("aria-pressed",on);LU.forEach(l=>l.m.visible=on)};
   // ---- day player ----
   const rpb=document.getElementById("rpbtn"),rday=document.getElementById("rday"),rbar=document.getElementById("rbar");
   const lvl=m=>m<0.4?"low":m<0.6?"moderate":m<0.8?"high":"very high";
