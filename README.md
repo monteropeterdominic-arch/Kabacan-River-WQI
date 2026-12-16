@@ -4,12 +4,19 @@ Data and code for the undergraduate thesis **"Water Quality Index (WQI)-Based As
 
 > **Status:** field sampling in progress (weeks 1–3 of 8, December 2026). All results here are interim.
 
+**Interactive 3D water-quality twin:** https://monteropeterdominic-arch.github.io/Kabacan-River-WQI/
+
+## Why
+
+The Kabacan Water District is considering the Kabacan River as a raw-water source for the municipality of Kabacan, with a proposed intake beside the USM campus. This study measures the river at three stations and asks which reach is the most suitable intake site. It is done under a memorandum of agreement with the Kabacan Water District.
+
 ## Study design
 
-- 3 stations on the Kabacan River (S1 upstream road crossing, S2 near the USM campus, S3 downstream).
+- 3 stations on the Kabacan River (S1 upstream road crossing, S2 at the proposed Kabacan Water District intake beside the USM campus, S3 downstream).
 - 8 weeks × 5 readings per station per week, spread over 3 days (AM/PM).
 - Parameters: pH, turbidity (NTU), total dissolved solids (mg/L), dissolved oxygen (mg/L), electrical conductivity (µS/cm), plus water temperature.
 - Weighted arithmetic WQI against PNSDW 2017 / DAO 2016-08 limits (pH 8.5, turbidity 5 NTU, TDS 600 mg/L, DO 5 mg/L, EC 900 µS/cm).
+- Instruments calibrated by the Kabacan Water District; the turbidimeter is checked against 20, 100 and 1000 NTU standards.
 - Statistics: two-way ANOVA (station + week), Kruskal–Wallis, Tukey HSD, Spearman correlation.
 - Machine learning: Decision Tree and Random Forest classifying the WQI class, validated by leave-one-sampling-day-out (grouped) cross-validation, compared against a majority-class baseline and a turbidity-only rule.
 - Sensitivity: tiered ±20% changes (pH ±0.5 unit) and scenario runs.
@@ -22,6 +29,7 @@ Data and code for the undergraduate thesis **"Water Quality Index (WQI)-Based As
 | `analysis/` | `wqi_analysis.py` (WQI, statistics, ML, sensitivity), `ml_review.py` (nested CV, baselines, confidence intervals), `maps.py` (map figures) |
 | `figures/` | Thesis figures (station map, WQI map, basin, riparian reaches, parameters, rainfall, WQI, ML) |
 | `gis/` | Sampling station positions (EPSG:4326) and the S1 reach |
+| `docs/` | The interactive 3D twin (three.js + Leaflet), published with GitHub Pages from the `gh-pages` branch |
 
 ## Reproduce
 
@@ -35,11 +43,12 @@ python analysis/ml_review.py data/readings_with_wqi.csv
 
 - Station 1 had no mobile signal; its position is the road crossing identified on the map and satellite imagery.
 - Week-1 reading 5 at each station is a laboratory turbidity value; all others are field turbidimeter readings (`turb_source`).
+- The WQI covers physico-chemical parameters only; microbiological quality and heavy metals are outside the study's scope (see the thesis Scope and Limitations). Any source would be treated before use.
 - Rows with a `flag` value are transcription checks pending confirmation against the paper sheets.
 
 ## Tools
 
-QGIS, SuperMap iDesktopX (Strahler stream network), GRASS `r.water.outlet` (station catchments), Copernicus GLO-30 DEM, Sentinel-2, Open-Meteo.
+QGIS, SuperMap iDesktopX (Strahler stream network), GRASS `r.water.outlet` (station catchments), Copernicus GLO-30 DEM, Sentinel-2, ESA WorldCover 2021, OpenStreetMap, Open-Meteo.
 
 ## License
 
