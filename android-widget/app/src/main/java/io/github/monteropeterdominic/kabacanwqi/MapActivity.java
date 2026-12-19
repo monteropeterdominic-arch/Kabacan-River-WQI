@@ -162,7 +162,7 @@ public class MapActivity extends Activity {
             RectF free = new RectF(l, t, w - r, h - b);
             MapRenderer.scene(c, w, h, dp, d, layer, view, free, false);
             float phase = ((System.nanoTime() - start) / 1e9f) * 0.9f;   // grains per second along the river
-            MapRenderer.sediment(c, dp, d, view, phase);
+            MapRenderer.sediment(c, dp, d, view, phase, MapRenderer.place(dp, d, layer, view, free).all());
             postInvalidateOnAnimation();
         }
     }

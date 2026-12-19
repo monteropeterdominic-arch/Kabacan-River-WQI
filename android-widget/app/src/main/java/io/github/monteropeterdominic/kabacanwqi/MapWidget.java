@@ -86,6 +86,14 @@ public class MapWidget extends AppWidgetProvider {
         boolean land = ctx.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         int wdp = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
         int hdp = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
+        if (android.os.Build.VERSION.SDK_INT >= 31) {   // newer launchers list the exact sizes; take the one for this orientation
+            java.util.ArrayList<android.util.SizeF> sizes = o.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
+            if (sizes != null && !sizes.isEmpty()) {
+                android.util.SizeF pick = sizes.get(0);
+                for (android.util.SizeF s : sizes) if (land ? s.getWidth() > pick.getWidth() : s.getHeight() > pick.getHeight()) pick = s;
+                wdp = Math.round(pick.getWidth()); hdp = Math.round(pick.getHeight());
+            }
+        }
         if (wdp <= 0) wdp = 300; if (hdp <= 0) hdp = 180;
         boolean tallSide = hdp >= 290;
         int layer = prefs(ctx).getInt("layer", 0);
@@ -107,10 +115,10 @@ public class MapWidget extends AppWidgetProvider {
         int pw = Math.round(mapWdp * k), ph = Math.round(mapHdp * k);
         float l = 6 * k, t = 56 * k, r = sideW * k, bt = 58 * k;
         float[] view = MapRenderer.defaultView(pw, ph, l, t, r, bt);
-        android.graphics.RectF free = new android.graphics.RectF(l, t, pw - r, ph - bt);
+        android.graphics.RectF free = new android.graphics.RectF(r, t, pw - r, ph - bt);   // symmetric: a centre crop never cuts a label
         v.setImageViewBitmap(R.id.map, MapRenderer.bitmap(pw, ph, k, d, layer, view, free));
         int[] g = {R.id.g1, R.id.g2, R.id.g3, R.id.g4};
-        for (int i = 0; i < g.length; i++) v.setImageViewBitmap(g[i], MapRenderer.grains(pw, ph, k, d, view, i / (float) g.length, 0.5f));
+        for (int i = 0; i < g.length; i++) v.setImageViewBitmap(g[i], MapRenderer.grains(pw, ph, k, d, layer, view, free, i / (float) g.length, 0.5f));
         StringBuilder desc = new StringBuilder(Layers.NAME[layer]).append(" map: ");
         for (int i = 0; i < 3; i++) desc.append(Geo.NAME[i]).append(' ').append(Layers.fmt(layer, Layers.value(layer, d.st[i]))).append(i < 2 ? ", " : "");
         v.setContentDescription(R.id.map, desc);
