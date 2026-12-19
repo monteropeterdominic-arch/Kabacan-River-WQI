@@ -1,6 +1,9 @@
 package io.github.monteropeterdominic.kabacanwqi;
 
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.os.Build;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -21,12 +24,20 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText("To add the map widget: pinch the home screen (or hold an empty spot), tap Widgets, find Kabacan WQI and drag the map onto the screen.\n\nButtons 1–5 switch the map: WQI, Turbidity, pH, DO, TDS. Tap the title to refresh, tap the map to open the 3D twin.");
         t.setTextSize(16); t.setTextColor(getColor(R.color.soft)); t.setGravity(Gravity.CENTER); t.setPadding(0, (int) (16 * dp), 0, (int) (24 * dp));
+        Button pin = new Button(this); pin.setText("Add widget to home screen");
+        pin.setOnClickListener(x -> {
+            AppWidgetManager mgr = AppWidgetManager.getInstance(this);
+            boolean asked = false;
+            if (Build.VERSION.SDK_INT >= 26 && mgr.isRequestPinAppWidgetSupported())
+                asked = mgr.requestPinAppWidget(new ComponentName(this, MapWidget.class), null, null);
+            pin.setText(asked ? "Confirm on the box that opened" : "This launcher won't let apps add widgets");
+        });
         Button twin = new Button(this); twin.setText("Open the 3D twin");
         twin.setOnClickListener(x -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MapWidget.TWIN))));
         Button r = new Button(this); r.setText("Refresh data now");
         r.setOnClickListener(x -> { r.setEnabled(false); new Thread(() -> { boolean ok = MapWidget.fetch(this); MapWidget.renderAll(this);
             runOnUiThread(() -> { r.setEnabled(true); r.setText(ok ? "Updated" : "Offline – using saved data"); }); }).start(); });
-        l.addView(h); l.addView(t); l.addView(twin); l.addView(r);
+        l.addView(h); l.addView(t); l.addView(pin); l.addView(twin); l.addView(r);
         setContentView(l);
     }
 }
