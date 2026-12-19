@@ -173,7 +173,7 @@ final class MapRenderer {
                 riverPm[k].getPosTan(s, pos, null);
                 float jitter = (float) Math.sin(s * 7.3) * 1.2f * dp;   // grains spread a little across the channel
                 float x = gx + pos[0] * sc, y = gy + pos[1] * sc + jitter;
-                boolean hidden = false; if (skip != null) for (RectF r : skip) if (r.contains(x, y)) { hidden = true; break; }
+                boolean hidden = false; if (skip != null) for (RectF sk : skip) if (sk.contains(x, y)) { hidden = true; break; }
                 if (hidden) continue;
                 p.setColor(mix(0xFFA9C7E0, MUD, (float) Math.min(1, turbidityAt(d, pos[0]) / 45.0)));
                 c.drawCircle(x, y, r, p);
