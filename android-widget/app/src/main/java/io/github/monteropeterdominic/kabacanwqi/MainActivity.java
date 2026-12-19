@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
         l.setBackgroundColor(getColor(R.color.ground));
         TextView h = new TextView(this); h.setText("Kabacan River WQI"); h.setTextSize(24); h.setTextColor(getColor(R.color.ink)); h.setGravity(Gravity.CENTER);
         TextView t = new TextView(this);
-        t.setText("To add the map widget: pinch the home screen (or hold an empty spot), tap Widgets, find Kabacan WQI and drag the map onto the screen.\n\nThe side buttons switch the map: WQI, Turbidity, DO, EC, TDS; the buttons under it pick the week. Tap the title to refresh, tap the map to open the 3D twin.");
+        t.setText("To add the map widget: pinch the home screen (or hold an empty spot), tap Widgets, find Kabacan WQI and drag the map onto the screen.\n\nThe side buttons switch the map: WQI, Turbidity, pH, DO, EC, TDS; the buttons under it pick the week. Tap the title to refresh, tap the map to open the 3D twin.");
         t.setTextSize(16); t.setTextColor(getColor(R.color.soft)); t.setGravity(Gravity.CENTER); t.setPadding(0, (int) (16 * dp), 0, (int) (24 * dp));
         Button pin = new Button(this); pin.setText("Add widget to home screen");
         pin.setOnClickListener(x -> {

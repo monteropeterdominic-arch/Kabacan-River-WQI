@@ -1,59 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="horizontal" android:background="@drawable/bg" android:padding="14dp">
-    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
-        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:minHeight="28dp" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end"
-            android:textSize="16sp" android:textColor="@color/ink" android:fontFamily="serif" android:text="WQI" />
-        <ImageView android:id="@+id/map" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-            android:scaleType="fitCenter" android:contentDescription="Kabacan River map" />
-        <LinearLayout android:id="@+id/weeks" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="4dp"
-                android:text="Week" android:textSize="13sp" android:textColor="@color/soft" />
-            <TextView android:id="@+id/w1" android:layout_width="34dp" android:layout_height="30dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="1" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-            <TextView android:id="@+id/w2" android:layout_width="34dp" android:layout_height="30dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="2" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-            <TextView android:id="@+id/w3" android:layout_width="34dp" android:layout_height="30dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="3" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-            <TextView android:id="@+id/w4" android:layout_width="34dp" android:layout_height="30dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="4" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-            <TextView android:id="@+id/w5" android:layout_width="34dp" android:layout_height="30dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="5" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-            <TextView android:id="@+id/w6" android:layout_width="34dp" android:layout_height="30dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="6" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-            <TextView android:id="@+id/w7" android:layout_width="34dp" android:layout_height="30dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="7" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-            <TextView android:id="@+id/w8" android:layout_width="34dp" android:layout_height="30dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="8" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-        </LinearLayout>
+<!-- The map fills the whole widget; the title, the measure buttons and the week buttons float on it, as in the twin. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg">
+    <ImageView android:id="@+id/map" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="centerCrop" android:contentDescription="Kabacan River map" />
+    <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="top|start" android:layout_margin="12dp" android:paddingStart="14dp" android:paddingEnd="14dp"
+        android:paddingTop="6dp" android:paddingBottom="6dp" android:maxLines="1" android:ellipsize="end"
+        android:textSize="16sp" android:textColor="@color/on_accent" android:fontFamily="serif" android:text="WQI"
+        android:background="@drawable/title_bg" />
+    <LinearLayout android:id="@+id/side" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="end|center_vertical" android:layout_marginEnd="10dp" android:orientation="vertical" android:gravity="center">
+        <TextView android:id="@+id/b1" android:layout_width="100dp" android:layout_height="34dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="WQI" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/b2" android:layout_width="100dp" android:layout_height="34dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="Turbidity" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/b3" android:layout_width="100dp" android:layout_height="34dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="pH" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/b4" android:layout_width="100dp" android:layout_height="34dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="DO" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/b5" android:layout_width="100dp" android:layout_height="34dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="EC" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/b6" android:layout_width="100dp" android:layout_height="34dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="TDS" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
     </LinearLayout>
-    <LinearLayout android:id="@+id/side" android:layout_width="wrap_content" android:layout_height="match_parent"
-        android:layout_marginStart="10dp" android:orientation="vertical" android:gravity="center">
-            <TextView android:id="@+id/b1" android:layout_width="100dp" android:layout_height="36dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="WQI" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-            <TextView android:id="@+id/b2" android:layout_width="100dp" android:layout_height="36dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="Turbidity" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-            <TextView android:id="@+id/b3" android:layout_width="100dp" android:layout_height="36dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="DO" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-            <TextView android:id="@+id/b4" android:layout_width="100dp" android:layout_height="36dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="EC" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
-            <TextView android:id="@+id/b5" android:layout_width="100dp" android:layout_height="36dp" android:layout_margin="3dp"
-                android:gravity="center" android:text="TDS" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"
-                android:textColor="@color/ink" android:background="@drawable/pill_off" />
+    <LinearLayout android:id="@+id/weeks" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start" android:layout_margin="10dp" android:padding="3dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/panel">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_marginEnd="4dp"
+            android:text="Week" android:textSize="13sp" android:textColor="@color/ink" />
+        <TextView android:id="@+id/w1" android:layout_width="32dp" android:layout_height="30dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="1" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/w2" android:layout_width="32dp" android:layout_height="30dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="2" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/w3" android:layout_width="32dp" android:layout_height="30dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="3" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/w4" android:layout_width="32dp" android:layout_height="30dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="4" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/w5" android:layout_width="32dp" android:layout_height="30dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="5" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/w6" android:layout_width="32dp" android:layout_height="30dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="6" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/w7" android:layout_width="32dp" android:layout_height="30dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="7" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
+        <TextView android:id="@+id/w8" android:layout_width="32dp" android:layout_height="30dp" android:layout_margin="3dp"
+            android:gravity="center" android:text="8" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
+            android:textColor="@color/ink" android:background="@drawable/pill_off" />
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

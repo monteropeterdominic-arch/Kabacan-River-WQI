@@ -25,7 +25,7 @@ public class MapWidget extends AppWidgetProvider {
     static final String WEEK = "io.github.monteropeterdominic.kabacanwqi.WEEK";
     static final String REFRESH = "io.github.monteropeterdominic.kabacanwqi.REFRESH";
     static final String TWIN = "https://monteropeterdominic-arch.github.io/Kabacan-River-WQI/";
-    private static final int[] BTN = {R.id.b1, R.id.b2, R.id.b3, R.id.b4, R.id.b5};
+    private static final int[] BTN = {R.id.b1, R.id.b2, R.id.b3, R.id.b4, R.id.b5, R.id.b6};
     private static final int[] WK = {R.id.w1, R.id.w2, R.id.w3, R.id.w4, R.id.w5, R.id.w6, R.id.w7, R.id.w8};
 
     @Override public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
@@ -42,7 +42,7 @@ public class MapWidget extends AppWidgetProvider {
         SharedPreferences sp = prefs(ctx);
         if (SHOW.equals(a)) { sp.edit().putInt("layer", in.getIntExtra("n", 0)).apply(); renderAll(ctx); }
         else if (WEEK.equals(a)) { sp.edit().putInt("week", in.getIntExtra("n", 0)).apply(); renderAll(ctx); }
-        else if (NEXT.equals(a)) { sp.edit().putInt("layer", (sp.getInt("layer", 0) + 1) % 5).apply(); renderAll(ctx); }
+        else if (NEXT.equals(a)) { sp.edit().putInt("layer", (sp.getInt("layer", 0) + 1) % Layers.SHORT.length).apply(); renderAll(ctx); }
         else if (REFRESH.equals(a)) {
             final PendingResult pr = goAsync();
             new Thread(() -> { try { fetch(ctx); renderAll(ctx); } finally { pr.finish(); } }).start();
@@ -82,11 +82,12 @@ public class MapWidget extends AppWidgetProvider {
 
     static void render(Context ctx, AppWidgetManager mgr, int id) {
         Bundle o = mgr.getAppWidgetOptions(id);
-        // largest size the launcher reports, so the picture is shrunk to fit, never stretched
-        int wdp = Math.max(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300));
-        int hdp = Math.max(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180));
+        // the current orientation's size: landscape = max width x min height, portrait = min width x max height
+        boolean land = ctx.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        int wdp = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
+        int hdp = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
         if (wdp <= 0) wdp = 300; if (hdp <= 0) hdp = 180;
-        boolean tallSide = hdp >= 250;
+        boolean tallSide = hdp >= 290;
         int layer = prefs(ctx).getInt("layer", 0);
         java.util.TreeMap<Integer, Data> all = weeks(ctx);
         int pick = prefs(ctx).getInt("week", 0);   // 0 = the newest week
@@ -100,9 +101,10 @@ public class MapWidget extends AppWidgetProvider {
 
         // map bitmap at the image's own size, capped so the launcher accepts it
         float density = ctx.getResources().getDisplayMetrics().density;
-        float mapWdp = Math.max(80, wdp - 28 - 10 - (tallSide ? 106 : 108)), mapHdp = Math.max(50, hdp - 28 - 28 - 38);
+        float mapWdp = Math.max(120, wdp), mapHdp = Math.max(90, hdp);   // the map is the whole widget
         float k = density; if (mapWdp * mapHdp * k * k > 3_000_000f) k = (float) Math.sqrt(3_000_000f / (mapWdp * mapHdp));   // full sharpness, within the launcher's memory limit
-        Bitmap bmp = MapRenderer.draw(Math.round(mapWdp * k), Math.round(mapHdp * k), k, d, layer, night);
+        float sideW = tallSide ? 126 : 132;   // room the floating controls take, in dp: left, top (title), right (buttons), bottom (weeks)
+        Bitmap bmp = MapRenderer.draw(Math.round(mapWdp * k), Math.round(mapHdp * k), k, d, layer, night, 6 * k, 56 * k, sideW * k, 58 * k);
         v.setImageViewBitmap(R.id.map, bmp);
         StringBuilder desc = new StringBuilder(Layers.NAME[layer]).append(" map: ");
         for (int i = 0; i < 3; i++) desc.append(Geo.NAME[i]).append(' ').append(Layers.fmt(layer, Layers.value(layer, d.st[i]))).append(i < 2 ? ", " : "");
@@ -111,7 +113,7 @@ public class MapWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.map, PendingIntent.getActivity(ctx, 100, new Intent(Intent.ACTION_VIEW, Uri.parse(TWIN)), PendingIntent.FLAG_IMMUTABLE));
         v.setOnClickPendingIntent(R.id.title, broadcast(ctx, REFRESH, 0, 200));
         if (tallSide) {
-            for (int i = 0; i < 5; i++) {
+            for (int i = 0; i < BTN.length; i++) {
                 boolean on = i == layer;
                 v.setInt(BTN[i], "setBackgroundResource", on ? R.drawable.pill_on : R.drawable.pill_off);
                 v.setTextColor(BTN[i], ctx.getColor(on ? R.color.on_accent : R.color.ink));
@@ -120,8 +122,8 @@ public class MapWidget extends AppWidgetProvider {
             }
         } else {
             v.setTextViewText(R.id.next, Layers.SHORT[layer] + " ▾");
-            v.setTextViewText(R.id.count, (layer + 1) + "/5");
-            v.setContentDescription(R.id.next, "Next map, " + Layers.NAME[(layer + 1) % 5]);
+            v.setTextViewText(R.id.count, (layer + 1) + "/" + Layers.SHORT.length);
+            v.setContentDescription(R.id.next, "Next map, " + Layers.NAME[(layer + 1) % Layers.SHORT.length]);
             v.setOnClickPendingIntent(R.id.next, broadcast(ctx, NEXT, 0, 400));
         }
         // week buttons under the map, one for each week with data
