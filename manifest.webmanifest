@@ -1,0 +1,17 @@
+{
+  "name": "Kabacan River Water Quality Twin",
+  "short_name": "Kabacan Twin",
+  "description": "3D water-quality twin of the Kabacan River at the University of Southern Mindanao: WQI by station and week.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#e9e3d6",
+  "theme_color": "#283044",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

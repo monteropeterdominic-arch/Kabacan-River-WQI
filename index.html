@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kabacan River Water Quality Twin</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#283044">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="An interactive 3D water-quality twin of a river beside a university campus. Viewers orbit a terrain model with colored columns showing the water quality index at three sampling stations per week, explore a station map, a rainfall and turbidity timeline, a WQI calculator with sliders, and machine-learning results. Like a river monitoring dashboard or digital twin.">
 <meta name="description" content="Interactive 3D water-quality twin of the Kabacan River at the University of Southern Mindanao: WQI by station and week, field readings, rainfall, a WQI calculator and machine-learning results.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -610,5 +615,6 @@ setWeekCbs.push(()=>{colorMarkers();pick(PICK)});colorMarkers();pick("S2");
  const cm=(k,id)=>{const m=DATA.cm[k];document.getElementById(id).innerHTML=`<table class="cm"><tr><th>Actual \\ predicted</th>${lab.map(l=>`<th>${l}</th>`).join("")}</tr>${m.map((row,i)=>`<tr><th>${lab[i]}</th>${row.map((v,j)=>`<td style="background:${i===j&&v?"rgba(40,48,68,"+Math.min(.85,v/18)+")":""};color:${i===j&&v>8?"#f2ead9":""}">${v}</td>`).join("")}</tr>`).join("")}</table>`};
  cm("Decision Tree|A","cmA");cm("Decision Tree|B","cmB")})();
 </script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>
