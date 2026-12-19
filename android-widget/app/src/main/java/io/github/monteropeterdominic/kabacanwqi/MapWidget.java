@@ -22,9 +22,11 @@ import java.net.URL;
 public class MapWidget extends AppWidgetProvider {
     static final String SHOW = "io.github.monteropeterdominic.kabacanwqi.SHOW";
     static final String NEXT = "io.github.monteropeterdominic.kabacanwqi.NEXT";
+    static final String WEEK = "io.github.monteropeterdominic.kabacanwqi.WEEK";
     static final String REFRESH = "io.github.monteropeterdominic.kabacanwqi.REFRESH";
     static final String TWIN = "https://monteropeterdominic-arch.github.io/Kabacan-River-WQI/";
     private static final int[] BTN = {R.id.b1, R.id.b2, R.id.b3, R.id.b4, R.id.b5};
+    private static final int[] WK = {R.id.w1, R.id.w2, R.id.w3, R.id.w4, R.id.w5, R.id.w6, R.id.w7, R.id.w8};
 
     @Override public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
         renderAll(ctx);
@@ -39,6 +41,7 @@ public class MapWidget extends AppWidgetProvider {
         String a = in.getAction();
         SharedPreferences sp = prefs(ctx);
         if (SHOW.equals(a)) { sp.edit().putInt("layer", in.getIntExtra("n", 0)).apply(); renderAll(ctx); }
+        else if (WEEK.equals(a)) { sp.edit().putInt("week", in.getIntExtra("n", 0)).apply(); renderAll(ctx); }
         else if (NEXT.equals(a)) { sp.edit().putInt("layer", (sp.getInt("layer", 0) + 1) % 5).apply(); renderAll(ctx); }
         else if (REFRESH.equals(a)) {
             final PendingResult pr = goAsync();
@@ -48,9 +51,9 @@ public class MapWidget extends AppWidgetProvider {
 
     static SharedPreferences prefs(Context ctx) { return ctx.getSharedPreferences("wqi", Context.MODE_PRIVATE); }
 
-    static Data data(Context ctx) {
-        Data d = Data.parse(prefs(ctx).getString("csv", null));
-        return d != null ? d : Data.builtIn();
+    static java.util.TreeMap<Integer, Data> weeks(Context ctx) {
+        java.util.TreeMap<Integer, Data> m = Data.parseAll(prefs(ctx).getString("csv", null));
+        return m != null ? m : Data.builtInAll();
     }
 
     /** Downloads the newest CSV; offline or on any error the saved copy stays. */
@@ -64,7 +67,7 @@ public class MapWidget extends AppWidgetProvider {
                 ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
                 while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
                 String csv = bo.toString("UTF-8");
-                if (Data.parse(csv) == null) return false;
+                if (Data.parseAll(csv) == null) return false;
                 prefs(ctx).edit().putString("csv", csv).putLong("at", System.currentTimeMillis()).apply();
                 return true;
             }
@@ -83,9 +86,11 @@ public class MapWidget extends AppWidgetProvider {
         int wdp = Math.max(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300));
         int hdp = Math.max(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180));
         if (wdp <= 0) wdp = 300; if (hdp <= 0) hdp = 180;
-        boolean tallSide = hdp >= 230;
+        boolean tallSide = hdp >= 250;
         int layer = prefs(ctx).getInt("layer", 0);
-        Data d = data(ctx);
+        java.util.TreeMap<Integer, Data> all = weeks(ctx);
+        int pick = prefs(ctx).getInt("week", 0);   // 0 = the newest week
+        Data d = all.containsKey(pick) ? all.get(pick) : all.lastEntry().getValue();
         boolean night = false;   // the twin's look in both modes
 
         RemoteViews v = new RemoteViews(ctx.getPackageName(), tallSide ? R.layout.widget : R.layout.widget_low);
@@ -95,7 +100,7 @@ public class MapWidget extends AppWidgetProvider {
 
         // map bitmap at the image's own size, capped so the launcher accepts it
         float density = ctx.getResources().getDisplayMetrics().density;
-        float mapWdp = Math.max(80, wdp - 28 - 8 - (tallSide ? 38 : 36)), mapHdp = Math.max(50, hdp - 28 - 28);
+        float mapWdp = Math.max(80, wdp - 28 - 10 - (tallSide ? 106 : 108)), mapHdp = Math.max(50, hdp - 28 - 28 - 38);
         float k = density; if (mapWdp * mapHdp * k * k > 3_000_000f) k = (float) Math.sqrt(3_000_000f / (mapWdp * mapHdp));   // full sharpness, within the launcher's memory limit
         Bitmap bmp = MapRenderer.draw(Math.round(mapWdp * k), Math.round(mapHdp * k), k, d, layer, night);
         v.setImageViewBitmap(R.id.map, bmp);
@@ -108,15 +113,27 @@ public class MapWidget extends AppWidgetProvider {
         if (tallSide) {
             for (int i = 0; i < 5; i++) {
                 boolean on = i == layer;
-                v.setInt(BTN[i], "setBackgroundResource", on ? R.drawable.btn_on : R.drawable.btn_off);
+                v.setInt(BTN[i], "setBackgroundResource", on ? R.drawable.pill_on : R.drawable.pill_off);
                 v.setTextColor(BTN[i], ctx.getColor(on ? R.color.on_accent : R.color.ink));
                 v.setContentDescription(BTN[i], Layers.NAME[i] + " map" + (on ? ", shown" : ""));
                 v.setOnClickPendingIntent(BTN[i], broadcast(ctx, SHOW, i, 300 + i));
             }
         } else {
+            v.setTextViewText(R.id.next, Layers.SHORT[layer] + " ▾");
             v.setTextViewText(R.id.count, (layer + 1) + "/5");
             v.setContentDescription(R.id.next, "Next map, " + Layers.NAME[(layer + 1) % 5]);
             v.setOnClickPendingIntent(R.id.next, broadcast(ctx, NEXT, 0, 400));
+        }
+        // week buttons under the map, one for each week with data
+        for (int i = 0; i < WK.length; i++) {
+            int wk = i + 1;
+            if (!all.containsKey(wk)) { v.setViewVisibility(WK[i], android.view.View.GONE); continue; }
+            boolean on = wk == d.week;
+            v.setViewVisibility(WK[i], android.view.View.VISIBLE);
+            v.setInt(WK[i], "setBackgroundResource", on ? R.drawable.pill_on : R.drawable.pill_off);
+            v.setTextColor(WK[i], ctx.getColor(on ? R.color.on_accent : R.color.ink));
+            v.setContentDescription(WK[i], "Week " + wk + (on ? ", shown" : ""));
+            v.setOnClickPendingIntent(WK[i], broadcast(ctx, WEEK, wk, 500 + i));
         }
         mgr.updateAppWidget(id, v);
     }

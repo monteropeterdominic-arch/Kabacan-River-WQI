@@ -13,22 +13,23 @@ final class Data {
     int week;
     final St[] st = new St[3];   // S1, S2, S3
 
-    /** Week 3 as measured (built in, so the widget works before the first download). */
-    static Data builtIn() {
-        Data d = new Data();
-        d.week = 3;
-        d.st[0] = make(253, "Very poor", 28.1, 7.12, 5.8, 113, 233);
-        d.st[1] = make(559, "Unsuitable", 68.0, 7.25, 6.4, 116, 235);
-        d.st[2] = make(223, "Very poor", 23.6, 7.26, 5.2, 117, 228);
-        return d;
+    /** Weeks 1 to 3 as measured (built in, so the widget works before the first download). */
+    static TreeMap<Integer, Data> builtInAll() {
+        TreeMap<Integer, Data> m = new TreeMap<>();
+        m.put(1, of(1, make(128, "Poor", 11.7, 7.20, 5.9, 121, 238), make(128, "Poor", 11.6, 7.23, 6.0, 117, 235), make(127, "Poor", 11.8, 7.24, 6.4, 130, 255)));
+        m.put(2, of(2, make(224, "Very poor", 24.6, 7.12, 6.3, 108, 220), make(288, "Very poor", 32.8, 7.18, 6.4, 122, 242), make(245, "Very poor", 27.0, 7.21, 6.2, 114, 225)));
+        m.put(3, of(3, make(253, "Very poor", 28.1, 7.12, 5.8, 113, 233), make(559, "Unsuitable", 68.0, 7.25, 6.4, 116, 235), make(223, "Very poor", 23.6, 7.26, 5.2, 117, 228)));
+        return m;
     }
+
+    private static Data of(int w, St a, St b, St c) { Data d = new Data(); d.week = w; d.st[0] = a; d.st[1] = b; d.st[2] = c; return d; }
 
     private static St make(double wqi, String cls, double turb, double ph, double dox, double tds, double ec) {
         St s = new St(); s.wqi = wqi; s.cls = cls; s.turb = turb; s.ph = ph; s.dox = dox; s.tds = tds; s.ec = ec; return s;
     }
 
-    /** The newest week that has all 3 stations; null if the file is not the expected one. */
-    static Data parse(String csv) {
+    /** Every week that has all 3 stations; null if the file is not the expected one. */
+    static TreeMap<Integer, Data> parseAll(String csv) {
         if (csv == null) return null;
         String[] lines = csv.trim().split("\\r?\\n");
         if (lines.length < 2) return null;
@@ -47,13 +48,12 @@ final class Data {
                 weeks.computeIfAbsent(w, x -> new St[3])[k] = s;
             } catch (RuntimeException e) { /* skip a broken row */ }
         }
-        for (Map.Entry<Integer, St[]> e : weeks.descendingMap().entrySet()) {
+        TreeMap<Integer, Data> out = new TreeMap<>();
+        for (Map.Entry<Integer, St[]> e : weeks.entrySet()) {
             St[] a = e.getValue();
-            if (a[0] != null && a[1] != null && a[2] != null) {
-                Data d = new Data(); d.week = e.getKey(); System.arraycopy(a, 0, d.st, 0, 3); return d;
-            }
+            if (a[0] != null && a[1] != null && a[2] != null) out.put(e.getKey(), of(e.getKey(), a[0], a[1], a[2]));
         }
-        return null;
+        return out.isEmpty() ? null : out;
     }
 
     private static int idx(String[] h, String k) { for (int i = 0; i < h.length; i++) if (h[i].trim().equals(k)) return i; return -1; }
