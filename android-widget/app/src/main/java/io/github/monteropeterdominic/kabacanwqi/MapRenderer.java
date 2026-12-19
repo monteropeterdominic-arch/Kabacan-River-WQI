@@ -3,6 +3,8 @@ package io.github.monteropeterdominic.kabacanwqi;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -19,10 +21,9 @@ final class MapRenderer {
         Canvas c = new Canvas(bmp);
         float sc = Math.min(w / 100f, h / Geo.VH);
         float mw = 100 * sc, mh = Geo.VH * sc, ox = (w - mw) / 2f, oy = (h - mh) / 2f;
-        int land = night ? 0xFF393528 : 0xFFEFE6BF, farm = night ? 0xFF4A4431 : 0xFFE3D38F, tree = night ? 0xFF86B374 : 0xFF4E7A44,
-            bld = night ? 0xFF8E8371 : 0xFFA79A86, bank = night ? 0xFF4F4939 : 0xFFF8F2DA, water = night ? 0xFF86B5DD : 0xFF4F86B5,
-            pill = night ? 0xFFE9E2D2 : 0xFF283044, onPill = night ? 0xFF283044 : 0xFFF6F1E6,
-            chip = night ? 0xFF2B2433 : 0xFFFBF7EC, ink = night ? 0xFFF2EAF1 : 0xFF2E2438, soft = night ? 0xFFC4B6C9 : 0xFF5A4D63;
+        // the twin's colors: pale farmland plain, wheat crop patches, dark tree marks, a blue river with a cream bank
+        int land = 0xFFF0E6B4, farm = 0xFFE2D08A, tree = 0xFF3F6B3A, bld = 0xFFB4A68E, bank = 0xFFF7EFD2, water = 0xFF4F86B5,
+            pill = 0xFF283044, onPill = 0xFFF6F1E6, chip = 0xFFFBF8EF, ink = 0xFF283044, soft = 0xFF5F6575, line = 0xFFD6C8A6;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         // ground, clipped to a rounded tile
@@ -45,12 +46,15 @@ final class MapRenderer {
         vmax = vmax > 0 ? vmax * 1.05 : 1;
         float[] top = new float[3];
         for (int i = 0; i < 3; i++) {
-            float x = Geo.XY[i][0], y = Geo.XY[i][1], cw = (roomy ? 8 : 6) * dp / sc;
+            float x = Geo.XY[i][0], y = Geo.XY[i][1], cw = (roomy ? 11 : 8) * dp / sc;
             float hv = (float) Math.min(y - 3, (roomy ? 6 : 4) + (roomy ? 16 : 10) * safe(Layers.value(layer, d.st[i])) / vmax);
             top[i] = y - hv;
-            p.setColor(bank); c.drawOval(new RectF(x - cw * 0.9f, y - cw * 0.35f, x + cw * 0.9f, y + cw * 0.35f), p);
-            p.setColor(colorOf(layer, d.st[i], night));
-            c.drawRoundRect(new RectF(x - cw / 2, y - hv, x + cw / 2, y), cw / 2, cw / 2, p);
+            int col = colorOf(layer, d.st[i], night);
+            p.setShader(null); p.setColor(0x33283044); c.drawOval(new RectF(x - cw * 1.1f, y - cw * 0.4f, x + cw * 1.1f, y + cw * 0.4f), p);
+            p.setShader(new LinearGradient(x - cw / 2, 0, x + cw / 2, 0, new int[]{shade(col, 0.78f), col, shade(col, 1.12f), shade(col, 0.70f)}, new float[]{0f, 0.35f, 0.6f, 1f}, Shader.TileMode.CLAMP));
+            c.drawRect(new RectF(x - cw / 2, y - hv, x + cw / 2, y), p);
+            c.drawOval(new RectF(x - cw / 2, y - cw * 0.3f, x + cw / 2, y + cw * 0.3f), p);
+            p.setShader(null); p.setColor(shade(col, 1.18f)); c.drawOval(new RectF(x - cw / 2, y - hv - cw * 0.3f, x + cw / 2, y - hv + cw * 0.3f), p);
         }
         c.restore();
 
@@ -59,12 +63,13 @@ final class MapRenderer {
         if (roomy && mh >= 150 * dp) {
             t.setTextSize(11 * dp); t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
             for (int i = 0; i < 3; i++) {
-                String n = Geo.PIN_NAME[i];
-                float tw = t.measureText(n), pw = tw + 18 * dp, ph = 20 * dp;
+                String n = mw >= 420 * dp ? Geo.PIN_FULL[i] : Geo.PIN_NAME[i];
+                float tw = t.measureText(n), pw = tw + 18 * dp, ph = 22 * dp;
                 float px = clamp(ox + Geo.PIN_XY[i][0] * sc - pw / 2, ox, ox + mw - pw);
                 float py = clamp(oy + Geo.PIN_XY[i][1] * sc - ph / 2 + Geo.PIN_DY[i] * 13 * dp, oy, oy + mh - ph);
                 p.setColor(pill); c.drawRoundRect(new RectF(px, py, px + pw, py + ph), ph / 2, ph / 2, p);
                 t.setColor(onPill); c.drawText(n, px + 9 * dp, py + ph / 2 + 4 * dp, t);
+                p.setColor(line); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1 * dp); c.drawRoundRect(new RectF(px, py, px + pw, py + ph), ph / 2, ph / 2, p); p.setStyle(Paint.Style.FILL);
             }
         }
 
@@ -75,16 +80,21 @@ final class MapRenderer {
         for (int i = 0; i < 3; i++) {
             String t1 = (mw >= 170 * dp ? Geo.STN[i] + " · " : "") + Layers.fmt(layer, Layers.value(layer, d.st[i]));
             String t2 = two ? Layers.word(layer, d.st[i]) : null;
-            float cwid = Math.max(b.measureText(t1), t2 == null ? 0 : m.measureText(t2)) + 14 * dp, chh = (two ? 36 : 20) * dp;
+            float cwid = Math.max(b.measureText(t1) + 14 * dp, t2 == null ? 0 : m.measureText(t2)) + 16 * dp, chh = (two ? 36 : 20) * dp;
             float colx = ox + Geo.XY[i][0] * sc, cy = oy + top[i] * sc;
             float cx = i == 2 ? colx + 6 * dp : colx - cwid - 6 * dp;
             cx = clamp(cx, ox, ox + mw - cwid);
             float cyy = clamp(cy - 2 * dp, oy, oy + mh - chh);
-            p.setColor(chip); c.drawRoundRect(new RectF(cx, cyy, cx + cwid, cyy + chh), 10 * dp, 10 * dp, p);
-            if (two) { c.drawText(t1, cx + 7 * dp, cyy + 16 * dp, b); c.drawText(t2, cx + 7 * dp, cyy + 30 * dp, m); }
-            else c.drawText(t1, cx + 7 * dp, cyy + 14.5f * dp, b);
+            RectF box = new RectF(cx, cyy, cx + cwid, cyy + chh);
+            p.setColor(chip); c.drawRoundRect(box, 8 * dp, 8 * dp, p);
+            p.setColor(line); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f * dp); c.drawRoundRect(box, 8 * dp, 8 * dp, p); p.setStyle(Paint.Style.FILL);
+            float ty = two ? cyy + 16 * dp : cyy + 14.5f * dp;
+            p.setColor(colorOf(layer, d.st[i], night)); c.drawCircle(cx + 12 * dp, ty - 4.5f * dp, 4.5f * dp, p);
+            c.drawText(t1, cx + 22 * dp, ty, b);
+            if (two) c.drawText(t2, cx + 8 * dp, cyy + 30 * dp, m);
         }
         c.restore();
+        p.setColor(line); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); c.drawRoundRect(tile, 14 * dp, 14 * dp, p); p.setStyle(Paint.Style.FILL);
         return bmp;
     }
 
@@ -92,12 +102,17 @@ final class MapRenderer {
         Boolean ok = Layers.ok(layer, s);
         String cls = ok == null ? s.cls : ok ? "Good" : "Unsuitable";
         switch (cls == null ? "" : cls) {
-            case "Excellent": case "Good": return night ? 0xFF94C9B3 : 0xFF3D6B5A;
-            case "Poor": return night ? 0xFFE9B776 : 0xFF8A5A18;
-            case "Very poor": return night ? 0xFFF2A27A : 0xFFA8552A;
-            case "Unsuitable": return night ? 0xFFF08FA2 : 0xFF9B2F45;
-            default: return night ? 0xFFE3BCD0 : 0xFF5B3F6E;
+            case "Excellent": case "Good": return 0xFF4F9A4A;
+            case "Poor": return 0xFFE8A33A;
+            case "Very poor": return 0xFFD9772F;
+            case "Unsuitable": return 0xFFD0453A;
+            default: return 0xFF283044;
         }
+    }
+
+    private static int shade(int c, float f) {
+        int r = Math.min(255, (int) (Color.red(c) * f)), g = Math.min(255, (int) (Color.green(c) * f)), b = Math.min(255, (int) (Color.blue(c) * f));
+        return Color.argb(255, r, g, b);
     }
 
     private static double safe(double v) { return Double.isNaN(v) ? 0 : Math.max(0, v); }

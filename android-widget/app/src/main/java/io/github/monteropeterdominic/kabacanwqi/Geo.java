@@ -19,6 +19,7 @@ final class Geo {
     static final String[] NAME = {"Upstream", "Intake", "Downstream"};
     static final float[][] XY = {{86.7f, 40.2f}, {42.8f, 37.4f}, {15.8f, 16.5f}};
     static final String[] PIN_NAME = {"USM", "Town hall", "Water District"};
+    static final String[] PIN_FULL = {"University of Southern Mindanao", "Kabacan Municipal Hall", "Kabacan Water District"};
     static final float[][] PIN_XY = {{18.5f, 37.5f}, {5.5f, 50.9f}, {14.2f, 55.1f}};
     static final int[] PIN_DY = {0, -1, 1};
     private Geo() {}

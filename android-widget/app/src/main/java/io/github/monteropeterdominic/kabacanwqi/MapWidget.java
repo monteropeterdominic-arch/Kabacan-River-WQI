@@ -79,14 +79,14 @@ public class MapWidget extends AppWidgetProvider {
 
     static void render(Context ctx, AppWidgetManager mgr, int id) {
         Bundle o = mgr.getAppWidgetOptions(id);
-        boolean land = ctx.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        int wdp = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
-        int hdp = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
+        // largest size the launcher reports, so the picture is shrunk to fit, never stretched
+        int wdp = Math.max(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300));
+        int hdp = Math.max(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180));
         if (wdp <= 0) wdp = 300; if (hdp <= 0) hdp = 180;
         boolean tallSide = hdp >= 230;
         int layer = prefs(ctx).getInt("layer", 0);
         Data d = data(ctx);
-        boolean night = (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean night = false;   // the twin's look in both modes
 
         RemoteViews v = new RemoteViews(ctx.getPackageName(), tallSide ? R.layout.widget : R.layout.widget_low);
         String title = Layers.NAME[layer];
@@ -96,7 +96,7 @@ public class MapWidget extends AppWidgetProvider {
         // map bitmap at the image's own size, capped so the launcher accepts it
         float density = ctx.getResources().getDisplayMetrics().density;
         float mapWdp = Math.max(80, wdp - 28 - 8 - (tallSide ? 38 : 36)), mapHdp = Math.max(50, hdp - 28 - 28);
-        float k = Math.min(density, 900f / mapWdp);
+        float k = density; if (mapWdp * mapHdp * k * k > 3_000_000f) k = (float) Math.sqrt(3_000_000f / (mapWdp * mapHdp));   // full sharpness, within the launcher's memory limit
         Bitmap bmp = MapRenderer.draw(Math.round(mapWdp * k), Math.round(mapHdp * k), k, d, layer, night);
         v.setImageViewBitmap(R.id.map, bmp);
         StringBuilder desc = new StringBuilder(Layers.NAME[layer]).append(" map: ");

@@ -5,7 +5,7 @@
     <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
         <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:minHeight="28dp" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end"
-            android:textSize="15sp" android:textColor="@color/soft" android:text="WQI" />
+            android:textSize="16sp" android:textColor="@color/ink" android:fontFamily="serif" android:text="WQI" />
         <ImageView android:id="@+id/map" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
             android:scaleType="fitCenter" android:contentDescription="Kabacan River map" />
     </LinearLayout>
