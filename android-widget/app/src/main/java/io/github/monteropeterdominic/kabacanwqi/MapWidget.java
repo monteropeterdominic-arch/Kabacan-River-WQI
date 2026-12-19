@@ -102,15 +102,22 @@ public class MapWidget extends AppWidgetProvider {
         // map bitmap at the image's own size, capped so the launcher accepts it
         float density = ctx.getResources().getDisplayMetrics().density;
         float mapWdp = Math.max(120, wdp), mapHdp = Math.max(90, hdp);   // the map is the whole widget
-        float k = density; if (mapWdp * mapHdp * k * k > 3_000_000f) k = (float) Math.sqrt(3_000_000f / (mapWdp * mapHdp));   // full sharpness, within the launcher's memory limit
+        float k = density; if (mapWdp * mapHdp * k * k > 2_000_000f) k = (float) Math.sqrt(2_000_000f / (mapWdp * mapHdp));   // sharp, within the launcher's memory limit
         float sideW = tallSide ? 126 : 132;   // room the floating controls take, in dp: left, top (title), right (buttons), bottom (weeks)
-        Bitmap bmp = MapRenderer.draw(Math.round(mapWdp * k), Math.round(mapHdp * k), k, d, layer, night, 6 * k, 56 * k, sideW * k, 58 * k);
-        v.setImageViewBitmap(R.id.map, bmp);
+        int pw = Math.round(mapWdp * k), ph = Math.round(mapHdp * k);
+        float l = 6 * k, t = 56 * k, r = sideW * k, bt = 58 * k;
+        float[] view = MapRenderer.defaultView(pw, ph, l, t, r, bt);
+        android.graphics.RectF free = new android.graphics.RectF(l, t, pw - r, ph - bt);
+        v.setImageViewBitmap(R.id.map, MapRenderer.bitmap(pw, ph, k, d, layer, view, free));
+        int[] g = {R.id.g1, R.id.g2, R.id.g3, R.id.g4};
+        for (int i = 0; i < g.length; i++) v.setImageViewBitmap(g[i], MapRenderer.grains(pw, ph, k, d, view, i / (float) g.length, 0.5f));
         StringBuilder desc = new StringBuilder(Layers.NAME[layer]).append(" map: ");
         for (int i = 0; i < 3; i++) desc.append(Geo.NAME[i]).append(' ').append(Layers.fmt(layer, Layers.value(layer, d.st[i]))).append(i < 2 ? ", " : "");
         v.setContentDescription(R.id.map, desc);
 
-        v.setOnClickPendingIntent(R.id.map, PendingIntent.getActivity(ctx, 100, new Intent(Intent.ACTION_VIEW, Uri.parse(TWIN)), PendingIntent.FLAG_IMMUTABLE));
+        PendingIntent open = PendingIntent.getActivity(ctx, 100, new Intent(ctx, MapActivity.class), PendingIntent.FLAG_IMMUTABLE);   // the movable map
+        v.setOnClickPendingIntent(R.id.map, open);
+        for (int gi : new int[]{R.id.flow, R.id.g1, R.id.g2, R.id.g3, R.id.g4}) v.setOnClickPendingIntent(gi, open);
         v.setOnClickPendingIntent(R.id.title, broadcast(ctx, REFRESH, 0, 200));
         if (tallSide) {
             for (int i = 0; i < BTN.length; i++) {
