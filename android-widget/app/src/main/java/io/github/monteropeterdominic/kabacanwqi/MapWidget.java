@@ -23,7 +23,7 @@ public class MapWidget extends AppWidgetProvider {
     static final String SHOW = "io.github.monteropeterdominic.kabacanwqi.SHOW";
     static final String NEXT = "io.github.monteropeterdominic.kabacanwqi.NEXT";
     static final String REFRESH = "io.github.monteropeterdominic.kabacanwqi.REFRESH";
-    static final String TWIN = "https://monteropeterdominic-arch.github.io/kabacan-river-wqi/";
+    static final String TWIN = "https://monteropeterdominic-arch.github.io/Kabacan-River-WQI/";
     private static final int[] BTN = {R.id.b1, R.id.b2, R.id.b3, R.id.b4, R.id.b5};
 
     @Override public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
