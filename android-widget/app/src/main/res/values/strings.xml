@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Kabacan WQI</string>
+    <string name="widget_name">Kabacan River WQI map</string>
+    <string name="widget_desc">The river near USM with S1, S2 and S3 colored by WQI, turbidity, pH, DO or TDS</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <color name="ground">#2B2433</color><color name="ink">#F2EAF1</color><color name="soft">#C4B6C9</color>
+    <color name="accent">#E3BCD0</color><color name="on_accent">#2B2433</color><color name="track">#4A3F55</color>
+</resources>

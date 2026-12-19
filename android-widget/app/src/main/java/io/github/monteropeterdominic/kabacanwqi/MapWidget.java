@@ -1,0 +1,128 @@
+package io.github.monteropeterdominic.kabacanwqi;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.net.Uri;
+import android.os.Bundle;
+import android.widget.RemoteViews;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+/** Home-screen widget: the twin-style map, colored by 1 of 5 measures picked with the side buttons. Works offline. */
+public class MapWidget extends AppWidgetProvider {
+    static final String SHOW = "io.github.monteropeterdominic.kabacanwqi.SHOW";
+    static final String NEXT = "io.github.monteropeterdominic.kabacanwqi.NEXT";
+    static final String REFRESH = "io.github.monteropeterdominic.kabacanwqi.REFRESH";
+    static final String TWIN = "https://monteropeterdominic-arch.github.io/kabacan-river-wqi/";
+    private static final int[] BTN = {R.id.b1, R.id.b2, R.id.b3, R.id.b4, R.id.b5};
+
+    @Override public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
+        renderAll(ctx);
+        final PendingResult pr = goAsync();
+        new Thread(() -> { try { if (fetch(ctx)) renderAll(ctx); } finally { pr.finish(); } }).start();
+    }
+
+    @Override public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager mgr, int id, Bundle o) { render(ctx, mgr, id); }
+
+    @Override public void onReceive(Context ctx, Intent in) {
+        super.onReceive(ctx, in);
+        String a = in.getAction();
+        SharedPreferences sp = prefs(ctx);
+        if (SHOW.equals(a)) { sp.edit().putInt("layer", in.getIntExtra("n", 0)).apply(); renderAll(ctx); }
+        else if (NEXT.equals(a)) { sp.edit().putInt("layer", (sp.getInt("layer", 0) + 1) % 5).apply(); renderAll(ctx); }
+        else if (REFRESH.equals(a)) {
+            final PendingResult pr = goAsync();
+            new Thread(() -> { try { fetch(ctx); renderAll(ctx); } finally { pr.finish(); } }).start();
+        }
+    }
+
+    static SharedPreferences prefs(Context ctx) { return ctx.getSharedPreferences("wqi", Context.MODE_PRIVATE); }
+
+    static Data data(Context ctx) {
+        Data d = Data.parse(prefs(ctx).getString("csv", null));
+        return d != null ? d : Data.builtIn();
+    }
+
+    /** Downloads the newest CSV; offline or on any error the saved copy stays. */
+    static boolean fetch(Context ctx) {
+        HttpURLConnection con = null;
+        try {
+            con = (HttpURLConnection) new URL(Data.SRC).openConnection();
+            con.setConnectTimeout(15000); con.setReadTimeout(15000);
+            if (con.getResponseCode() != 200) return false;
+            try (InputStream is = con.getInputStream()) {
+                ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
+                while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                String csv = bo.toString("UTF-8");
+                if (Data.parse(csv) == null) return false;
+                prefs(ctx).edit().putString("csv", csv).putLong("at", System.currentTimeMillis()).apply();
+                return true;
+            }
+        } catch (Exception e) { return false; }
+        finally { if (con != null) con.disconnect(); }
+    }
+
+    static void renderAll(Context ctx) {
+        AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+        for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, MapWidget.class))) render(ctx, mgr, id);
+    }
+
+    static void render(Context ctx, AppWidgetManager mgr, int id) {
+        Bundle o = mgr.getAppWidgetOptions(id);
+        boolean land = ctx.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        int wdp = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
+        int hdp = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
+        if (wdp <= 0) wdp = 300; if (hdp <= 0) hdp = 180;
+        boolean tallSide = hdp >= 230;
+        int layer = prefs(ctx).getInt("layer", 0);
+        Data d = data(ctx);
+        boolean night = (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+
+        RemoteViews v = new RemoteViews(ctx.getPackageName(), tallSide ? R.layout.widget : R.layout.widget_low);
+        String title = Layers.NAME[layer];
+        if (wdp >= 300) title += " · week " + d.week + " of " + Data.WEEKS; else if (wdp < 220) title = Layers.SHORT[layer];
+        v.setTextViewText(R.id.title, title);
+
+        // map bitmap at the image's own size, capped so the launcher accepts it
+        float density = ctx.getResources().getDisplayMetrics().density;
+        float mapWdp = Math.max(80, wdp - 28 - 8 - (tallSide ? 38 : 36)), mapHdp = Math.max(50, hdp - 28 - 28);
+        float k = Math.min(density, 900f / mapWdp);
+        Bitmap bmp = MapRenderer.draw(Math.round(mapWdp * k), Math.round(mapHdp * k), k, d, layer, night);
+        v.setImageViewBitmap(R.id.map, bmp);
+        StringBuilder desc = new StringBuilder(Layers.NAME[layer]).append(" map: ");
+        for (int i = 0; i < 3; i++) desc.append(Geo.NAME[i]).append(' ').append(Layers.fmt(layer, Layers.value(layer, d.st[i]))).append(i < 2 ? ", " : "");
+        v.setContentDescription(R.id.map, desc);
+
+        v.setOnClickPendingIntent(R.id.map, PendingIntent.getActivity(ctx, 100, new Intent(Intent.ACTION_VIEW, Uri.parse(TWIN)), PendingIntent.FLAG_IMMUTABLE));
+        v.setOnClickPendingIntent(R.id.title, broadcast(ctx, REFRESH, 0, 200));
+        if (tallSide) {
+            for (int i = 0; i < 5; i++) {
+                boolean on = i == layer;
+                v.setInt(BTN[i], "setBackgroundResource", on ? R.drawable.btn_on : R.drawable.btn_off);
+                v.setTextColor(BTN[i], ctx.getColor(on ? R.color.on_accent : R.color.ink));
+                v.setContentDescription(BTN[i], Layers.NAME[i] + " map" + (on ? ", shown" : ""));
+                v.setOnClickPendingIntent(BTN[i], broadcast(ctx, SHOW, i, 300 + i));
+            }
+        } else {
+            v.setTextViewText(R.id.count, (layer + 1) + "/5");
+            v.setContentDescription(R.id.next, "Next map, " + Layers.NAME[(layer + 1) % 5]);
+            v.setOnClickPendingIntent(R.id.next, broadcast(ctx, NEXT, 0, 400));
+        }
+        mgr.updateAppWidget(id, v);
+    }
+
+    private static PendingIntent broadcast(Context ctx, String action, int n, int code) {
+        Intent i = new Intent(ctx, MapWidget.class).setAction(action).putExtra("n", n);
+        return PendingIntent.getBroadcast(ctx, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+}

@@ -53,3 +53,7 @@ QGIS, SuperMap iDesktopX (Strahler stream network), GRASS `r.water.outlet` (stat
 ## License
 
 Data and code © 2026 Peter Dominic C. Montero. Please cite the thesis if you use them.
+
+## Home-screen widget (Android)
+
+`android-widget/` holds a small Android app whose home-screen widget shows the river map with the three stations colored by WQI, turbidity, pH, DO or TDS (buttons 1–5). It reads `data/station_week_WQI.csv` from this repo about every 12 hours and keeps working offline. GitHub Actions builds the APK on each change; download the newest `KabacanWQI-widget.apk` from **Releases**.

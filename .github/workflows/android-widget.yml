@@ -1,0 +1,28 @@
+name: Android widget APK
+on:
+  push:
+    branches: [main]
+    paths: ["android-widget/**", ".github/workflows/android-widget.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Build the APK
+        run: gradle -p android-widget assembleDebug --no-daemon --stacktrace
+      - name: Name the APK
+        run: cp android-widget/app/build/outputs/apk/debug/app-debug.apk KabacanWQI-widget.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: widget-v${{ github.run_number }}
+          name: Kabacan WQI widget ${{ github.run_number }}
+          files: KabacanWQI-widget.apk
+          body: |
+            Home-screen map widget for the Kabacan River WQI thesis. Download KabacanWQI-widget.apk on the phone or tablet, allow your browser to install unknown apps, open it, then add the widget from the home screen's Widgets list.
