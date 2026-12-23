@@ -26,8 +26,8 @@ The Kabacan Water District is considering the Kabacan River as a raw-water sourc
 | Folder | Contents |
 |---|---|
 | `data/` | `field_readings.csv` (raw field sheet transcription), `rain_daily.csv` (Open-Meteo daily rain at the station and upper catchment), `readings_with_wqi.csv`, `station_week_WQI.csv`, ML performance tables |
-| `analysis/` | `wqi_analysis.py` (WQI, statistics, ML, sensitivity), `ml_review.py` (nested CV, baselines, confidence intervals), `maps.py` (map figures) |
-| `figures/` | Thesis figures (station map, WQI map, basin, riparian reaches, parameters, rainfall, WQI, ML) |
+| `analysis/` | `wqi_analysis.py` (WQI, statistics, ML, sensitivity), `ml_review.py` (nested CV, baselines, confidence intervals), `robustness.py` (WQI uncertainty), `stats_visit.py` (visit-level tests), `ml_checks.py` (learning curves, permutation tests, baselines), `maps.py`, `schematics.py` and `result_figures.py` (thesis figures) |
+| `figures/` | Thesis figures (station map, WQI map, basin, riparian reaches, parameters, rainfall, WQI, ML); `thesis/` holds the 20 figures of the manuscript. What changed and why: `IMPROVEMENTS.md` |
 | `gis/` | Sampling station positions (EPSG:4326) and the S1 reach |
 | `docs/` | The interactive 3D twin (three.js + Leaflet), published with GitHub Pages from the `gh-pages` branch |
 
@@ -37,6 +37,9 @@ The Kabacan Water District is considering the Kabacan River as a raw-water sourc
 pip install pandas numpy scipy statsmodels scikit-learn matplotlib
 python analysis/wqi_analysis.py data/field_readings.csv data/rain_daily.csv
 python analysis/ml_review.py data/readings_with_wqi.csv
+python analysis/robustness.py data/field_readings.csv
+python analysis/stats_visit.py data/field_readings.csv
+python analysis/ml_checks.py data/readings_with_wqi.csv   # slow: more than ten minutes
 ```
 
 ## Data notes

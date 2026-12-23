@@ -1,181 +1,161 @@
-"""Thesis maps (Chapter 3 and 4) for the Kabacan River WQI study, weeks 1-3."""
-import glob as _glob, os, pathlib, shutil
-import numpy as np, pandas as pd, geopandas as gpd, rasterio, matplotlib.pyplot as plt
-from rasterio.windows import from_bounds
-from matplotlib.ticker import MaxNLocator
-from matplotlib.patches import Rectangle
-from matplotlib.lines import Line2D
+"""Thesis maps (study area, riparian reaches, WQI by week, catchment) in the shared figure style.
+
+Usage: python analysis/maps.py <Kabacan_River_Twin/data folder> figures
+Layers: Copernicus Sentinel-2 image of 8 Dec 2026, OpenStreetMap river and roads, Copernicus 30 m DEM,
+SuperMap stream orders, catchment polygon. All maps are drawn in UTM zone 51N (EPSG:32651).
+"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import geopandas as gpd, matplotlib.pyplot as plt, numpy as np, pandas as pd, rasterio
 from matplotlib.colors import LightSource, LinearSegmentedColormap
-from shapely.geometry import box
+from matplotlib.patheffects import withStroke
+from rasterio.warp import calculate_default_transform, reproject, Resampling
+from shapely.geometry import Point, box
 from shapely.ops import linemerge, substring, unary_union
+from figstyle import *
+from pyproj import Transformer
+import json
 
-U = '/mnt/user-data/uploads/'
-OUT = 'thesis_v3'
-os.makedirs(OUT, exist_ok=True)
-TC = U + 'Kabacan_River_Twin/data/s2/TC_20261208.tif'
-riv = gpd.read_file(U + 'WQI_Thesis_Revision/kabacan_river.gpkg').to_crs(4326)
-ext_lines = gpd.read_file('/home/claude/v3/s1_ext.gpkg')          # [0] S1 -> digitized start, [1] 1.5 km above S1
-st = gpd.read_file('/home/claude/v3/sampling_stations_field_dec2026_v3.gpkg').set_index('station')
-roads = gpd.read_file(U + 'Kabacan_River_Twin/data/context/Roads_OSM.shp')
-streams = gpd.read_file(U + 'Kabacan_River_Twin/data/supermap_out/H6_StreamLines.shp')
-catch = gpd.read_file(U + 'WQI_Thesis_Revision/gis/catchment_S1_wgs84.gpkg')
-wk = pd.read_csv('/home/claude/v3/station_week_WQI.csv')
-river_all = pd.concat([riv[['geometry']], ext_lines.to_crs(4326)[['geometry']]])
-KM = {'S1': 0.00, 'S2': 4.28, 'S3': 7.99}
-ROLE = {'S1': 'S1 upstream reference', 'S2': 'S2 proposed intake', 'S3': 'S3 downstream'}
-CLS = {'Excellent': '#1a9850', 'Good': '#91cf60', 'Poor': '#fee08b', 'Very poor': '#fc8d59', 'Unsuitable': '#d73027'}
+NAVY = "black"
+
+UTM = 32651; HERE = os.path.dirname(os.path.abspath(__file__))
+ST = {"S1": (124.86730, 7.11445, 0.00), "S2": (124.84363, 7.11598, 4.28), "S3": (124.82904, 7.12718, 7.99)}
+HALO = [withStroke(linewidth=2.2, foreground="white")]
 
 
-def wcls(v):
-    return 'Excellent' if v <= 50 else 'Good' if v <= 100 else 'Poor' if v <= 200 else 'Very poor' if v <= 300 else 'Unsuitable'
+class Layers:
+    def __init__(self, T):
+        self.T = T; self.riv = gpd.read_file(f"{T}/Kabacan_River.shp").to_crs(UTM); m = unary_union(self.riv.geometry); self.line = linemerge(m) if m.geom_type == "MultiLineString" else m
+        self.pt = {k: gpd.GeoSeries([Point(v[0], v[1])], crs=4326).to_crs(UTM).iloc[0] for k, v in ST.items()}; self.at = {k: self.line.project(p) for k, p in self.pt.items()}
+        self.roads = gpd.read_file(f"{T}/context/Roads_OSM.shp").to_crs(UTM)
+
+    def raster(self, f, ext, res):
+        """Warp a raster to UTM on the map window (left, bottom, right, top)."""
+        with rasterio.open(f"{self.T}/{f}") as s:
+            w, h = int((ext[2] - ext[0]) / res), int((ext[3] - ext[1]) / res); out = np.full((s.count, h, w), np.nan, "float32"); tr = rasterio.transform.from_bounds(*ext, w, h)
+            for b in range(s.count): reproject(rasterio.band(s, b + 1), out[b], dst_transform=tr, dst_crs=f"EPSG:{UTM}", resampling=Resampling.bilinear, dst_nodata=np.nan)
+        return out
 
 
-def readrgb(f, b):
-    s = rasterio.open(f); w = from_bounds(*b, transform=s.transform); a = s.read(window=w).transpose(1, 2, 0)
-    wt = s.window_transform(w); return a, (wt.c, wt.c + wt.a * a.shape[1], wt.f + wt.e * a.shape[0], wt.f)
+def photo(L, ext, res=8, soft=0.12):
+    a = L.raster("s2/TC_20261208.tif", ext, res); o = np.zeros(a.shape[1:] + (3,))
+    for i in range(3): v = a[i][np.isfinite(a[i]) & (a[i] > 0)]; lo, hi = np.percentile(v, [2, 98]); o[..., i] = np.clip((np.nan_to_num(a[i]) - lo) / (hi - lo), 0, 1) ** 0.85
+    g = o.mean(-1, keepdims=True); o = g + (o - g) * 0.75; return o * (1 - soft) + soft
 
 
-def stretch(a):
-    a = a.astype(float); o = np.zeros_like(a)
-    for i in range(3):
-        p1, p2 = np.percentile(a[..., i][a[..., i] > 0], [2, 98]); o[..., i] = np.clip((a[..., i] - p1) / (p2 - p1), 0, 1)
-    return o ** 0.9
+def furniture(ax, ext, km, at=(0.03, 0.045), north=(0.965, 0.93)):
+    W_, H_ = ext[2] - ext[0], ext[3] - ext[1]; x, y = ext[0] + at[0] * W_, ext[1] + at[1] * H_; h = H_ * 0.013
+    ax.add_patch(plt.Rectangle((x, y), km * 500, h, fc=NAVY, ec=NAVY, lw=.6, zorder=9)); ax.add_patch(plt.Rectangle((x + km * 500, y), km * 500, h, fc="white", ec=NAVY, lw=.6, zorder=9))
+    for v, t in [(0, "0"), (km * 500, f"{km/2:g}"), (km * 1000, f"{km:g} km")]: ax.text(x + v, y + h * 1.6, t, fontsize=7, ha="center", va="bottom", zorder=9, path_effects=HALO)
+    if north:
+        nx, ny = ext[0] + north[0] * W_, ext[1] + north[1] * H_; s = H_ * .05
+        ax.add_patch(Polygon([(nx, ny + s), (nx - s * .42, ny - s * .5), (nx, ny - s * .2), (nx + s * .42, ny - s * .5)], fc=NAVY, ec="white", lw=.8, zorder=9)); ax.text(nx, ny - s * .75, "N", fontsize=8, weight="bold", ha="center", va="top", zorder=9, path_effects=HALO)
+    ax.set_xlim(ext[0], ext[2]); ax.set_ylim(ext[1], ext[3]); ax.set_xticks([]); ax.set_yticks([]); ax.set_xlabel(""); ax.set_ylabel(""); [s.set_edgecolor(NAVY) or s.set_linewidth(.6) for s in ax.spines.values()]
 
 
-def grid_labels(ax):
-    ax.tick_params(labelsize=7); ax.set_xlabel(''); ax.set_ylabel('')
-    ax.xaxis.set_major_locator(MaxNLocator(4)); ax.yaxis.set_major_locator(MaxNLocator(4))
-    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.3f}°E"))
-    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.3f}°N"))
+def grat(ax, ext, step, x=True, y=True, nd=2):
+    """Longitude and latitude ticks on the frame."""
+    f = Transformer.from_crs(UTM, 4326, always_xy=True); g = Transformer.from_crs(4326, UTM, always_xy=True); (l0, b0), (l1, b1) = f.transform(ext[0], ext[1]), f.transform(ext[2], ext[3]); k = lambda a, b: np.arange(np.ceil(a / step), np.floor(b / step) + 1) * step
+    X, Y = k(l0, l1), k(b0, b1); ax.set_xticks([g.transform(v, b0)[0] for v in X], [f"{v:.{nd}f}°E" for v in X] if x else [""] * len(X), fontsize=6.5); ax.set_yticks([g.transform(l0, v)[1] for v in Y], [f"{v:.{nd}f}°N" for v in Y] if y else [""] * len(Y), fontsize=6.5, rotation=90, va="center"); ax.tick_params(width=.6, length=2.5, pad=2)
 
 
-def scalebar(ax, x, y, km, lat=7.1):
-    dx = km / (111.32 * np.cos(np.radians(lat))); h = dx * 0.035
-    ax.add_patch(Rectangle((x - dx * 0.08, y - dx * 0.06), dx * 1.35, dx * 0.24, fc='white', ec='none', alpha=0.85))
-    ax.add_patch(Rectangle((x, y), dx / 2, h, fc='k', ec='k', lw=0.5)); ax.add_patch(Rectangle((x + dx / 2, y), dx / 2, h, fc='w', ec='k', lw=0.5))
-    for t, xx in [(0, x), (km / 2, x + dx / 2), (km, x + dx)]:
-        ax.text(xx, y + h * 1.4, f"{t:g}", ha='center', va='bottom', fontsize=7)
-    ax.text(x + dx * 1.05, y, 'km', fontsize=7, va='bottom')
+def base(ax, L, ext, roads=True, **k):
+    ax.imshow(photo(L, ext, **k), extent=(ext[0], ext[2], ext[1], ext[3]), interpolation="bilinear", zorder=0)
+    if roads:
+        for h, w in [("unclassified", .5), ("tertiary", .8), ("secondary", 1.1), ("primary", 1.4), ("trunk", 1.4)]: L.roads[L.roads.hw == h].clip(box(*ext)).plot(ax=ax, color="white", lw=w, alpha=.85, zorder=1)
+    L.riv.plot(ax=ax, color="white", lw=4.2, zorder=2); L.riv.plot(ax=ax, color=RIVER, lw=2.4, zorder=3)
 
 
-def north(ax, x, y, s, color='k'):
-    ax.annotate('N', xy=(x, y + s), xytext=(x, y), ha='center', va='top', fontsize=8, fontweight='bold', color=color,
-                arrowprops=dict(arrowstyle='-|>', color=color, lw=1.3))
+def around(L, w, h, cx=None, cy=None):
+    xs, ys = [p.x for p in L.pt.values()], [p.y for p in L.pt.values()]; cx = cx or (min(xs) + max(xs)) / 2; cy = cy or (min(ys) + max(ys)) / 2; return (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
 
 
-def map_stations():
-    # Methods: fig2_v3.png
-    # 1. Background: Sentinel-2 true colour of 8 December 2026 (2-98 percentile stretch).
-    # 2. River centreline (digitized; east of the digitized line, the SuperMap stream line), OSM main roads.
-    # 3. S2 and S3 from field GPS; S1 at the road crossing identified by the researcher (no GPS signal there).
-    # 4. Distances are along the river centreline from S1.
-    B = (124.822, 7.104, 124.874, 7.136)
-    img, ext = readrgb(TC, B)
-    fig, ax = plt.subplots(figsize=(6.3, 4.4), constrained_layout=True)
-    ax.imshow(stretch(img), extent=ext)
-    roads[roads.hw.isin(['primary', 'secondary', 'trunk', 'tertiary', 'unclassified'])].plot(ax=ax, color='#f2f2f2', lw=0.7, alpha=0.8)
-    river_all.iloc[:2].plot(ax=ax, color='#38b6ff', lw=1.6)
-    off = {'S1': (-0.0105, 0.0042), 'S2': (-0.0110, -0.0075), 'S3': (0.0040, 0.0035)}
-    for s_, g in st.geometry.items():
-        ax.plot(g.x, g.y, 'o', ms=8, mfc='#ffd400', mec='k', mew=1, zorder=5)
-        ox, oy = off[s_]
-        ax.annotate(f"{ROLE[s_]}\n{g.y:.5f}°N, {g.x:.5f}°E\nriver km {KM[s_]:.2f}", xy=(g.x, g.y), xytext=(g.x + ox, g.y + oy), fontsize=7,
-                    bbox=dict(boxstyle='round,pad=0.3', fc='white', ec='0.3', lw=0.5, alpha=0.93),
-                    arrowprops=dict(arrowstyle='-', lw=0.8, color='white'))
-    ax.annotate('', xy=(124.8236, 7.1342), xytext=(124.8285, 7.1312), arrowprops=dict(arrowstyle='-|>', color='white', lw=1.4))
-    ax.text(124.8262, 7.1340, 'flow', color='white', fontsize=7)
-    ax.text(124.8240, 7.1062, 'Kabacan town proper', fontsize=7, bbox=dict(boxstyle='round,pad=0.2', fc='white', ec='none', alpha=0.85))
-    ax.set_xlim(B[0], B[2]); ax.set_ylim(B[1], B[3]); grid_labels(ax)
-    scalebar(ax, 124.8500, 7.1058, 1); north(ax, 124.8705, 7.1310, 0.0035, 'white')
-    ax.text(0.995, 0.005, 'Imagery: Copernicus Sentinel-2, 8 Dec 2026', transform=ax.transAxes, fontsize=6.5, ha='right', va='bottom', color='white')
-    fig.savefig(f'{OUT}/fig2_v3.png'); plt.close(fig)
+def flow(ax, L, s, d=650, off=(0, 260)):
+    a, b = L.line.interpolate(L.at[s]), L.line.interpolate(L.at[s] + d); v = np.array([b.x - a.x, b.y - a.y]); v /= np.hypot(*v); c = L.line.interpolate(L.at[s] + d / 2); p = np.array([c.x + off[0], c.y + off[1]])
+    ax.add_patch(FancyArrowPatch(p - v * 260, p + v * 260, arrowstyle="-|>", mutation_scale=11, color=NAVY, lw=1.6, zorder=6)); ax.text(p[0], p[1] + 70, "flow", fontsize=7.5, ha="center", va="bottom", zorder=6, path_effects=HALO)
 
 
-def map_wqi():
-    # Methods: figMap_v3.png
-    # 1. Station-week WQI (weighted arithmetic method) of weeks 1-3 (week 3 = 14 Dec only) on the 8 Dec 2026 Sentinel-2 image.
-    # 2. Circle colour = WQI class (Table 6); circle area proportional to WQI.
-    B = (124.824, 7.106, 124.872, 7.132)
-    img, ext = readrgb(TC, B); im = stretch(img) * 0.85
-    fig, axs = plt.subplots(3, 1, figsize=(6.3, 7.6), constrained_layout=True)
-    lo = {'S1': (0.0, -0.0040), 'S2': (-0.0050, 0.0035), 'S3': (0.0055, 0.0020)}
-    for ax, w, t in zip(axs, [1, 2, 3], ['Week 1 (Dec 2)', 'Week 2 (Dec 9–10)', 'Week 3* (Dec 14)']):
-        ax.imshow(im, extent=ext); river_all.iloc[:2].plot(ax=ax, color='#38b6ff', lw=1.0)
-        for s_, g in st.geometry.items():
-            v = wk[(wk.week == w) & (wk.station == s_)].WQI.iloc[0]
-            ax.scatter(g.x, g.y, s=v * 0.45, c=CLS[wcls(v)], edgecolors='k', linewidths=0.7, zorder=3)
-            ax.text(g.x + lo[s_][0], g.y + lo[s_][1], f"{s_} {v:.0f}", fontsize=7, ha='center', va='center',
-                    bbox=dict(boxstyle='round,pad=0.15', fc='white', ec='none', alpha=0.85))
-        ax.set_xlim(B[0], B[2]); ax.set_ylim(B[1], B[3]); ax.set_xticks([]); ax.set_yticks([]); ax.set_xlabel(''); ax.set_ylabel(''); ax.set_title(t, loc='left', fontsize=8)
-    scalebar(axs[2], 124.8590, 7.1080, 1)
-    fig.legend(handles=[Line2D([], [], marker='o', ls='', mfc=CLS[k], mec='k', ms=7, label=k) for k in ['Poor', 'Very poor', 'Unsuitable']],
-               loc='outside lower center', ncol=3, frameon=False, title='WQI class (circle area proportional to WQI)', title_fontsize=7, fontsize=7)
-    fig.savefig(f'{OUT}/figMap_v3.png', dpi=220); plt.close(fig)
+def relief(L, ext, res, f="raw/dem_hydro_wide.tif"):
+    z = L.raster(f, ext, res)[0]; z = np.where(z < -50, 0, np.nan_to_num(z)); cm = LinearSegmentedColormap.from_list("h", ["#7FA66B", "#C9CF96", "#EADFC6", "#D2AE7E", "#A77B57", "#8B6E63", "#F5F2EC"]); return LightSource(315, 45).shade(z, cmap=cm, vert_exag=1.5, dx=res, dy=res, blend_mode="soft", vmin=0, vmax=2950), cm
 
 
-def map_basin():
-    # Methods: figBasin_v3.png
-    # 1. 30-m DEM of the catchment with hillshade (sun azimuth 315°, altitude 45°), coloured by elevation; area outside the catchment greyed.
-    # 2. Stream network and Strahler order from the SuperMap iDesktopX hydrology tools (stream threshold 3000 cells); orders 2-5 shown.
-    # 3. Catchment above S1 delineated with GRASS r.watershed (about 674 km²).
-    B3 = (124.80, 6.96, 125.34, 7.215)
-    s = rasterio.open(U + 'WQI_Thesis_Revision/gis/dem_catch_wgs.tif'); w = from_bounds(*B3, transform=s.transform)
-    dem = s.read(1, window=w, boundless=True, fill_value=np.nan).astype(float); wt = s.window_transform(w); dem[dem < -100] = np.nan
-    ext = (wt.c, wt.c + wt.a * dem.shape[1], wt.f + wt.e * dem.shape[0], wt.f)
-    dx = abs(wt.a) * 111320 * np.cos(np.radians(7.1))
-    cmap = LinearSegmentedColormap.from_list('hyp', ['#3a7d44', '#8fbf6a', '#e8e1a6', '#d9a66b', '#b07a4f', '#8c6a5a', '#f2f2f2'])
-    dd = np.where(np.isnan(dem), np.nanmin(dem), dem)
-    rgb = LightSource(azdeg=315, altdeg=45).shade(np.clip(dd, 0, 2950), cmap=cmap, vert_exag=2, dx=dx, dy=dx, blend_mode='soft', vmin=0, vmax=2950)
-    rgb[np.isnan(dem)] = [1, 1, 1, 1]
-    fig, ax = plt.subplots(figsize=(6.3, 3.6), constrained_layout=True)
-    ax.imshow(rgb, extent=ext)
-    gpd.GeoSeries([box(*B3).difference(catch.geometry.iloc[0])], crs=4326).plot(ax=ax, color='white', alpha=0.55, lw=0)
-    ss = streams[streams.StreamOrde >= 2].clip(box(*B3))
-    for o, lw in [(2, 0.35), (3, 0.7), (4, 1.1), (5, 1.7)]:
-        ss[ss.StreamOrde == o].plot(ax=ax, color='#1f5fbf', lw=lw)
-    catch.boundary.plot(ax=ax, color='#c0392b', lw=1.0); riv.plot(ax=ax, color='#1f5fbf', lw=1.7)
-    for s_, g in st.geometry.items():
-        ax.plot(g.x, g.y, 'o', ms=5, mfc='#ffd400', mec='k', mew=0.8, zorder=5)
-    ax.annotate('Stations S1–S3', xy=(124.85, 7.118), xytext=(124.875, 7.19), fontsize=7, arrowprops=dict(arrowstyle='-', lw=0.6),
-                bbox=dict(boxstyle='round,pad=0.2', fc='white', ec='0.4', lw=0.4))
-    ax.text(125.24, 7.165, 'Mt. Apo slopes', fontsize=7, ha='center', bbox=dict(boxstyle='round,pad=0.15', fc='white', ec='none', alpha=0.8))
-    ax.set_xlim(B3[0], B3[2]); ax.set_ylim(B3[1], B3[3]); grid_labels(ax)
-    sm = plt.cm.ScalarMappable(cmap=cmap, norm=plt.Normalize(0, 2950)); cb = fig.colorbar(sm, ax=ax, shrink=0.75, pad=0.01)
-    cb.set_label('Elevation (m)', fontsize=7); cb.ax.tick_params(labelsize=7)
-    h = [Line2D([], [], color='#c0392b', lw=1, label='Catchment above the stations (about 674 km²)')] + \
-        [Line2D([], [], color='#1f5fbf', lw=lw, label=f'Strahler order {o} (SuperMap)') for o, lw in [(2, 0.35), (3, 0.7), (4, 1.1), (5, 1.7)]]
-    ax.legend(handles=h, loc='lower left', fontsize=6.5, frameon=True, framealpha=0.9, edgecolor='0.6')
-    scalebar(ax, 125.20, 6.972, 10); north(ax, 125.325, 7.20, 0.03)
-    fig.savefig(f'{OUT}/figBasin_v3.png', dpi=260); plt.close(fig)
+def study_area(L):
+    """(a) Philippines, (b) catchment, (c) study reach."""
+    base_rc(); H = 5.75; fig = plt.figure(figsize=(5.8, H)); C = gpd.read_file(f"{L.T}/Catchment_S3.shp").to_crs(UTM); b = C.total_bounds
+    a = fig.add_axes([.06, 3.62 / H, 1.32 / 5.8, 2.02 / H]); pts = C.to_crs(4326).total_bounds
+    for r in json.load(open(os.path.join(HERE, "..", "data", "philippines_ne10m.json"))): a.fill(*zip(*r), fc="#E3E3E3", ec="black", lw=.3)
+    a.add_patch(plt.Rectangle((pts[0] - .25, pts[1] - .25), pts[2] - pts[0] + .5, pts[3] - pts[1] + .5, fc="none", ec=CLAY, lw=1.2)); a.set_xlim(116.6, 127.2); a.set_ylim(4.3, 20.0); a.set_aspect(1 / np.cos(np.radians(12)), "datalim"); a.set_xticks([118, 122, 126], ["118°E", "122°E", "126°E"], fontsize=6.5); a.set_yticks([5, 10, 15, 20], ["5°N", "10°N", "15°N", "20°N"], fontsize=6.5, rotation=90, va="center"); a.tick_params(width=.6, length=2.5, pad=2); a.text(124.6, 17.6, "Philippines", fontsize=7, ha="center"); a.text(125.0, 5.0, "b", fontsize=7, color=CLAY, ha="center", weight="bold")
+    w = 3.72; e = (b[0] - 3500, 0, b[2] + 1500, 0); h_ = (e[2] - e[0]) * 2.02 / w; cy = (b[1] + b[3]) / 2; e = (e[0], cy - h_ / 2, e[2], cy + h_ / 2); B = fig.add_axes([1.95 / 5.8, 3.62 / H, w / 5.8, 2.02 / H]); im, cm = relief(L, e, 60); B.imshow(im, extent=(e[0], e[2], e[1], e[3]), zorder=0); gpd.GeoSeries([box(*e).difference(C.geometry.iloc[0])]).plot(ax=B, color="white", alpha=.55, lw=0, zorder=1)
+    q = gpd.read_file(f"{L.T}/supermap_out/H6_StreamLines.shp").to_crs(UTM).clip(C); [q[q.StreamOrde == o].plot(ax=B, color=RIVER, lw=lw, zorder=2) for o, lw in [(3, .5), (4, .9), (5, 1.5)]]; C.boundary.plot(ax=B, color="black", lw=.9, zorder=3); furniture(B, e, 10, at=(.035, .06), north=(.955, .86)); grat(B, e, .1, nd=1)
+    ext = around(L, 5750, 3350); c = fig.add_axes([.06, .24 / H, 5.42 / 5.8, 5.42 * 3350 / 5750 / H]); base(c, L, ext); B.add_patch(plt.Rectangle((ext[0], ext[1]), ext[2] - ext[0], ext[3] - ext[1], fc="none", ec=CLAY, lw=1.2, zorder=6)); B.text(ext[2] + 700, ext[1] - 900, "c", fontsize=7, color=CLAY, weight="bold", va="top", zorder=6)
+    off = {"S1": (60, 190, "left"), "S2": (170, -20, "left"), "S3": (130, 150, "left")}
+    for s, p in L.pt.items(): k, m = STATION[s]; c.plot(p.x, p.y, m, ms=8, mfc=k, mec="white", mew=1, zorder=7); c.text(p.x + off[s][0], p.y + off[s][1], s, fontsize=9, weight="bold", ha=off[s][2], va="center", zorder=8, path_effects=HALO)
+    flow(c, L, "S1", 1500, (-150, 250)); furniture(c, ext, 1); grat(c, ext, .01)
+    ca = fig.add_axes([3.55 / 5.8, 3.82 / H, .95 / 5.8, .07 / H]); cb = fig.colorbar(plt.cm.ScalarMappable(cmap=cm, norm=plt.Normalize(0, 2950)), cax=ca, orientation="horizontal", ticks=[0, 1000, 2000]); ca.tick_params(labelsize=6, length=1.5, width=.4, pad=1); cb.outline.set_linewidth(.4); ca.set_title("Elevation (m)", fontsize=6.5, pad=2)
+    c.legend(handles=[plt.Line2D([], [], color=STATION[s][0], marker=STATION[s][1], ls="", ms=6, mec="white", label=f"{s}, {ROLE[s]}") for s in ("S1", "S2", "S3")] + [plt.Line2D([], [], color=RIVER, lw=2.2, label="Kabacan River"), plt.Line2D([], [], color="#BBBBBB", lw=1.2, label="Road")], loc="lower right", fontsize=7, frameon=True, fancybox=False, edgecolor="black", framealpha=1, borderpad=.5).get_frame().set_linewidth(.5)
+    for x, y, t in [(.0, 5.64, "a"), (1.55 / 5.8, 5.64, "b"), (.0, 3.36, "c")]: fig.text(x, y / H, t, fontsize=9, weight="bold", va="center")
+    return fig
 
 
-def map_riparian():
-    # Methods: figRip_v3.png
-    # 1. 100-m strips on both banks of the river centreline, split at the station positions into three reaches.
-    # 2. Upstream of the digitized centreline, the SuperMap stream line is used.
-    # 3. Background: Sentinel-2 true colour of 8 December 2026.
-    r32 = riv.to_crs(32651); dl = r32.geometry.union_all()
-    dl = linemerge(dl) if dl.geom_type == 'MultiLineString' else dl
-    st32 = st.to_crs(32651); e = ext_lines.geometry
-    s1s2 = unary_union([e.iloc[0], substring(dl, 0, dl.project(st32.geometry['S2']))])
-    s2s3 = substring(dl, dl.project(st32.geometry['S2']), dl.project(st32.geometry['S3']))
-    reach = [('Reference reach (1.50 km)', e.iloc[1], '#4daf4a'), ('Reach S1–S2 (4.28 km)', s1s2, '#ff7f00'), ('Reach S2–S3 (3.70 km)', s2s3, '#e41a1c')]
-    B = (124.822, 7.104, 124.882, 7.136)
-    img, ext = readrgb(TC, B)
-    fig, ax = plt.subplots(figsize=(6.3, 3.8), constrained_layout=True)
-    ax.imshow(stretch(img) * 0.9, extent=ext); hh = []
-    for k, g, c in reach:
-        gpd.GeoSeries([g.buffer(100)], crs=32651).to_crs(4326).plot(ax=ax, color=c, alpha=0.5, lw=0)
-        hh.append(Rectangle((0, 0), 1, 1, fc=c, alpha=0.6, label=k))
-    river_all.plot(ax=ax, color='#38b6ff', lw=1.0)
-    for s_, g in st.geometry.items():
-        ax.plot(g.x, g.y, 'o', ms=7, mfc='#ffd400', mec='k', mew=1, zorder=5)
-        ax.text(g.x + 0.0008, g.y + 0.0015, s_, fontsize=8, fontweight='bold', color='white')
-    ax.legend(handles=hh, loc='lower left', fontsize=7, frameon=True, framealpha=0.92, facecolor='white', edgecolor='0.5',
-              title='100-m riparian strips', title_fontsize=7)
-    ax.set_xlim(B[0], B[2]); ax.set_ylim(B[1], B[3]); grid_labels(ax); scalebar(ax, 124.8660, 7.1058, 1)
-    fig.savefig(f'{OUT}/figRip_v3.png'); plt.close(fig)
+def riparian(L):
+    base_rc(); ext = around(L, 6700, 3700, cx=(L.pt["S1"].x + L.pt["S3"].x) / 2 + 480); fig, ax = plt.subplots(figsize=(5.8, 3.2)); fig.subplots_adjust(0.045, 0.07, 0.996, 0.994); base(ax, L, ext, roads=False)
+    R = [("Reference reach, 1.50 km", L.at["S1"] - 1500, L.at["S1"], LEAF, None), ("Reach S1–S2, 4.28 km", L.at["S1"], L.at["S2"], GOLD, "////"), ("Reach S2–S3, 3.70 km", L.at["S2"], L.at["S3"], CLAY, "....")]; H = []
+    for n, a, b, c, h in R:
+        gpd.GeoSeries([substring(L.line, a, b).buffer(100, cap_style=2)]).plot(ax=ax, fc=c, ec="white", alpha=.72, hatch=h, lw=.4, zorder=2.5); H.append(plt.Rectangle((0, 0), 1, 1, fc=c, ec="white", hatch=h, alpha=.8, label=n))
+    for s, p in L.pt.items(): c, m = STATION[s]; ax.plot(p.x, p.y, m, ms=9, mfc=c, mec="white", mew=1.2, zorder=7); ax.text(p.x + 120, p.y + 170, s, fontsize=9, weight="bold", zorder=8, path_effects=HALO)
+    furniture(ax, ext, 1, at=(.03, .05)); grat(ax, ext, .01); ax.legend(handles=H, loc="lower right", fontsize=7.5, frameon=True, fancybox=False, facecolor="white", edgecolor="black", framealpha=1, title="100 m riparian strip", title_fontsize=7.5, borderpad=.6); return fig
 
 
-if __name__ == '__main__':
-    map_stations(); map_wqi(); map_basin(); map_riparian()
+def wqi_weeks(L, wk):
+    base_rc(); ext = around(L, 5600, 2500); fig, axs = plt.subplots(3, 1, figsize=(5.0, 7.3)); fig.subplots_adjust(0.05, 0.085, 0.995, 0.995, hspace=.04)
+    cls = lambda v: "Excellent" if v <= 50 else "Good" if v <= 100 else "Poor" if v <= 200 else "Very poor" if v <= 300 else "Unsuitable"; off = {"S1": (-60, 420), "S2": (0, 560), "S3": (720, 60)}
+    for ax, w, t in zip(axs, (1, 2, 3), ["Week 1, 2 December", "Week 2, 9–10 December", "Week 3, 14 December only"]):
+        base(ax, L, ext, roads=False, soft=.2); ax.text(.012, .97, "abc"[w - 1], transform=ax.transAxes, fontsize=9, weight="bold", va="top", zorder=9, path_effects=HALO); ax.text(.045, .965, t, transform=ax.transAxes, fontsize=8, va="top", zorder=9, path_effects=HALO)
+        for s, p in L.pt.items():
+            v = wk[(wk.week == w) & (wk.station == s)].WQI.iloc[0]; ax.scatter(p.x, p.y, s=v * .95, c=CLASS[cls(v)], edgecolors=NAVY, linewidths=1.1, zorder=6); ax.text(p.x + off[s][0], p.y + off[s][1], f"{s}: {v:.0f}", fontsize=7.5, weight="normal", ha="center", va="center", zorder=7, bbox=dict(boxstyle="square,pad=0.25", fc="white", ec="black", lw=.5))
+        furniture(ax, ext, 1, at=(.03, .06), north=(.965, .87) if w == 1 else None) if w == 1 else furniture(ax, ext, 1, at=(.03, .06), north=None); grat(ax, ext, .01, x=w == 3)
+    fig.legend(handles=[plt.Line2D([], [], marker="o", ls="", mfc=CLASS[k], mec=NAVY, ms=8, label=k) for k in ["Poor", "Very poor", "Unsuitable"]], loc="lower center", ncol=3, fontsize=7.5, frameon=False, title="WQI class (circle area proportional to the WQI)", title_fontsize=7.5); return fig
+
+
+def profile(G):
+    """Elevation, land cover and topsoil clay of the catchment above S1 (folder G: dem_utm, worldcover_2021, soil_clay_*.tif, catchment_S1, rivers_catchment)."""
+    base_rc(); C = gpd.read_file(f"{G}/catchment_S1.gpkg").to_crs(UTM); C = C[(C.area / 1e6).between(600, 750)]; b = C.total_bounds; ext = (b[0] - 3500, b[1] - 1500, b[2] + 1200, b[3] + 1500); W_, H_ = ext[2] - ext[0], ext[3] - ext[1]; rv = gpd.read_file(f"{G}/rivers_catchment.gpkg").to_crs(UTM); L2 = Layers.__new__(Layers); L2.T = G
+    ph = 3.75 * H_ / W_; H = 3 * ph + 1.0; fig = plt.figure(figsize=(5.8, H)); mask = gpd.GeoSeries([box(*ext).difference(C.union_all())])
+    z = L2.raster("dem_utm.tif", ext, 60)[0]; cm = LinearSegmentedColormap.from_list("h", ["#7FA66B", "#C9CF96", "#EADFC6", "#D2AE7E", "#A77B57", "#8B6E63", "#F5F2EC"]); A = LightSource(315, 45).shade(np.nan_to_num(z), cmap=cm, vert_exag=1.5, dx=60, dy=60, blend_mode="soft", vmin=0, vmax=2950)
+    with rasterio.open(f"{G}/worldcover_2021.tif") as s:
+        w, h = int(W_ / 60), int(H_ / 60); lc = np.zeros((h, w), "uint8"); reproject(rasterio.band(s, 1), lc, dst_transform=rasterio.transform.from_bounds(*ext, w, h), dst_crs=f"EPSG:{UTM}", resampling=Resampling.nearest)
+    LC = {10: ("Tree cover", "#5E8C61"), 30: ("Grassland", "#D9CF7A"), 40: ("Cropland", "#E0A458"), 50: ("Built-up", "#A8382C"), 80: ("Open water", RIVER)}; B = np.ones((h, w, 3)) * .93
+    for k, (_, c) in LC.items(): B[lc == k] = plt.matplotlib.colors.to_rgb(c)
+    cl = sum(L2.raster(f"soil_clay_{d}.tif", ext, 125)[0] * t for d, t in [("0-5cm", 5), ("5-15cm", 10), ("15-30cm", 15)]) / 30 / 10; cl = np.where(cl < 5, np.nan, cl); cs = LinearSegmentedColormap.from_list("c", ["#F7F1E3", "#D9A66B", "#8B4A2B"]); inside = cl[np.isfinite(cl)]; print("clay %", np.nanmin(inside).round(1), np.nanmax(inside).round(1))
+    ims = []
+    for i, (im, t, kw) in enumerate([(A, "Elevation", {}), (B, "Land cover", {}), (cl, "Soil clay content, 0–30 cm", dict(cmap=cs, vmin=25, vmax=50))]):
+        ax = fig.add_axes([.06, 1 - ((i + 1) * (ph + .27)) / H, 3.75 / 5.8, ph / H]); ims.append(ax.imshow(im, extent=(ext[0], ext[2], ext[1], ext[3]), zorder=0, interpolation="nearest", **kw)); mask.plot(ax=ax, color="white", alpha=.7, lw=0, zorder=1)
+        rv.plot(ax=ax, color=RIVER if i != 1 else "#DCEAF4", lw=.45, zorder=2); C.boundary.plot(ax=ax, color=NAVY, lw=1.2, zorder=3); p = gpd.GeoSeries([Point(ST["S1"][:2])], crs=4326).to_crs(UTM).iloc[0]; ax.plot(p.x, p.y, "o", ms=6.5, mfc=RIVER, mec="white", mew=1, zorder=5); ax.text(p.x, p.y + 1500, "S1", fontsize=8, weight="bold", ha="center", path_effects=HALO, zorder=6)
+        furniture(ax, ext, 10, at=(.03, .05), north=(.96, .88) if i == 0 else None); grat(ax, ext, .1, x=i == 2, nd=1); ax.text(-.045, 1.03, "abc"[i], transform=ax.transAxes, fontsize=10, weight="bold", va="bottom"); ax.text(0, 1.03, t, transform=ax.transAxes, fontsize=8.5, weight="normal", va="bottom")
+    X = 4.3 / 5.8
+    for i, (lab, tk) in {0: ("Elevation (m)", [0, 1000, 2000]), 2: ("Clay (%)", [25, 35, 45])}.items():
+        y = 1 - ((i + 1) * (ph + .27) - ph * .62) / H; ca = fig.add_axes([X, y, 1.2 / 5.8, .1 / H]); fig.colorbar(plt.cm.ScalarMappable(cmap=cm if i == 0 else cs, norm=plt.Normalize(0, 2950) if i == 0 else plt.Normalize(25, 50)), cax=ca, orientation="horizontal", ticks=tk).outline.set_visible(False); ca.tick_params(labelsize=7, length=2); ca.set_title(lab, fontsize=7.5, loc="left", pad=3)
+    fig.legend(handles=[plt.Rectangle((0, 0), 1, 1, fc=c, label=n) for n, c in LC.values()], loc="center left", bbox_to_anchor=(X - .015, 1 - (2 * (ph + .27) - ph * .5) / H), fontsize=7.5, frameon=False, handlelength=1.2)
+    fig.legend(handles=[plt.Line2D([], [], color=RIVER, lw=1, label="Rivers"), plt.Line2D([], [], color=NAVY, lw=1.4, label="Catchment")], loc="center left", bbox_to_anchor=(X - .015, 1 - ((ph + .27) - ph * .22) / H), fontsize=7.5, frameon=False, handlelength=1.2); return fig
+
+
+def basin(L):
+    base_rc(); C = gpd.read_file(f"{L.T}/Catchment_S3.shp").to_crs(UTM); b = C.total_bounds; ext = (b[0] - 4200, b[1] - 1800, b[2] + 1200, b[3] + 1800); W_, H_ = ext[2] - ext[0], ext[3] - ext[1]
+    fig, ax = plt.subplots(figsize=(5.8, 5.5 * H_ / W_ + .68)); fh = fig.get_figheight(); fig.subplots_adjust(0.045, .66 / fh, 0.994, .995); z = L.raster("raw/dem_hydro_wide.tif", ext, 40)[0]; z = np.where(z < -50, np.nan, z)
+    cm = LinearSegmentedColormap.from_list("h", ["#7FA66B", "#C9CF96", "#EADFC6", "#D2AE7E", "#A77B57", "#8B6E63", "#F5F2EC"]); rgb = LightSource(315, 45).shade(np.nan_to_num(z), cmap=cm, vert_exag=1.5, dx=40, dy=40, blend_mode="soft", vmin=0, vmax=2950); ax.imshow(rgb, extent=(ext[0], ext[2], ext[1], ext[3]), zorder=0)
+    gpd.GeoSeries([box(*ext).difference(C.geometry.iloc[0])]).plot(ax=ax, color="white", alpha=.62, lw=0, zorder=1); s = gpd.read_file(f"{L.T}/supermap_out/H6_StreamLines.shp").to_crs(UTM).clip(C)
+    H = [plt.Line2D([], [], color=NAVY, lw=1.4, label="Catchment")]
+    for o, lw in [(2, .5), (3, .9), (4, 1.5), (5, 2.3)]: s[s.StreamOrde == o].plot(ax=ax, color=RIVER, lw=lw, zorder=2); H.append(plt.Line2D([], [], color=RIVER, lw=lw, label=f"Order {o}"))
+    C.boundary.plot(ax=ax, color=NAVY, lw=1.4, zorder=3)
+    for k, p in L.pt.items(): c, m = STATION[k]; ax.plot(p.x, p.y, m, ms=6.5, mfc=c, mec="white", mew=.9, zorder=5)
+    ax.text(L.pt["S2"].x + 200, L.pt["S2"].y - 1700, "S3, S2, S1", fontsize=8, weight="normal", ha="center", va="top", path_effects=HALO, zorder=6); pass
+    furniture(ax, ext, 10, at=(.03, .05), north=(.965, .9)); grat(ax, ext, .1, nd=1); lg = fig.legend(handles=H, loc="lower left", ncol=5, fontsize=7.5, frameon=False, bbox_to_anchor=(0.0, 0), columnspacing=1, handletextpad=.4, handlelength=1.6)
+    ca = fig.add_axes([.66, .3 / fh, .3, .1 / fh]); cb = fig.colorbar(plt.cm.ScalarMappable(cmap=cm, norm=plt.Normalize(0, 2950)), cax=ca, orientation="horizontal", ticks=[0, 1000, 2000]); cb.ax.tick_params(labelsize=7, length=2, pad=1.5); cb.outline.set_visible(False); ca.text(1.02, .4, "m", transform=ca.transAxes, fontsize=7.5, va="center"); return fig
+
+
+if __name__ == "__main__":
+    L = Layers(sys.argv[1]); out = sys.argv[2] if len(sys.argv) > 2 else "figures"; wk = pd.read_csv(os.path.join(HERE, "..", "data", "station_week_WQI.csv"))
+    for n, f in [("fig02_study_area", lambda: study_area(L)), ("fig05_riparian", lambda: riparian(L)), ("fig17_wqi_map", lambda: wqi_weeks(L, wk)), ("fig18_catchment", lambda: basin(L))]:
+        fig = f(); fig.savefig(f"{out}/{n}.png", dpi=300); plt.close(fig); print(n)
+    if len(sys.argv) > 3:   # folder with the catchment rasters
+        fig = profile(sys.argv[3]); fig.savefig(f"{out}/fig04_catchment_profile.png", dpi=300)
