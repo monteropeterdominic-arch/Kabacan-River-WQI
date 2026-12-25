@@ -5,11 +5,15 @@ One unit is 0.1 inch: 58 units are the 5.8 inch text width, and font sizes are t
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import matplotlib.pyplot as plt, numpy as np
+import matplotlib.pyplot as plt, numpy as np, pandas as pd
 from matplotlib.patches import FancyArrowPatch, Rectangle
 from figstyle import *
 
 HERE = os.path.dirname(os.path.abspath(__file__)); GREY, BLUE, ORANGE, LW = "#EDEDED", "#DCE6F1", "#F8D9C0", 0.6
+DATA = os.path.join(HERE, "..", "data"); FIELD = pd.read_csv(os.path.join(DATA, "field_readings.csv"), parse_dates=["date"]).sort_values(["date", "time", "reading"])
+
+
+def when(a, b): return f"{a.day} {a:%b}" if a == b else f"{a.day}–{b.day} {b:%b}" if a.month == b.month else f"{a.day} {a:%b}–{b.day} {b:%b}"
 
 
 class Sheet:
@@ -95,8 +99,12 @@ def f07(L, G):
     a.annotate("", (x0 + w * .60, y0 + h * .47), (x0 + w * .70, y0 + h * .435), arrowprops=dict(arrowstyle="-|>", lw=.8, color="black")); a.text(x0 + w * .65, y0 + h * .54, "Flow", fontsize=7.5, ha="center", va="center"); a.annotate("N", (x0 + w * .965, y1 - h * .06), (x0 + w * .965, y1 - h * .30), fontsize=8, weight="bold", ha="center", va="center", arrowprops=dict(arrowstyle="-|>", lw=.9, color="black"))
     s.letter(0, 34.6, "b"); xs = [23, 38, 51]; top = 34.9; s.line([3, 57.5], [top] * 2, .9); s.line([3, 57.5], [30.4] * 2, .5); s.line([3, 57.5], [13.9] * 2, .9)
     s.text(3.6, 32.7, "Week", 7.5, "left"); s.text(10.6, 32.7, "Date", 7.5, "left"); [s.text(x, 32.7, t, 7.5) for x, t in zip(xs, ["Day 1\n(morning, afternoon)", "Day 2\n(morning, afternoon)", "Day 3\n(morning)"])]
-    for j, (wk, dt, *d) in enumerate([("1", "2 Dec", "ffffl", "", ""), ("2", "9–10 Dec", "fff", "ff", ""), ("3", "14–16 Dec", "ff", "oo", "o"), ("4–8", "Scheduled", "oo", "oo", "o")]):
-        y = 28.3 - j * 4.1; s.text(3.6, y, wk, 7.5, "left"); s.text(10.6, y, dt, 7.5, "left")
+    rows = []
+    for w, g in FIELD[FIELD.station == "S1"].groupby("week"):
+        q = ["".join("l" if t == "lab" else "f" for t in sorted(x.turb_source)) for _, x in g.groupby("date")]; rows.append([str(w), when(g.date.min(), g.date.max())] + q + [""] * (3 - len(q)))
+    n = len(rows); rows += [[f"{n + 1}–8" if n < 7 else "8", "Scheduled", "oo", "oo", "o"]] if n < 8 else []; dy = 16.2 / len(rows)
+    for j, (wk, dt, *d) in enumerate(rows):
+        y = 30.2 - (j + .5) * dy; s.text(3.6, y, wk, 7.5, "left"); s.text(10.6, y, dt, 7.5, "left")
         for x, q in zip(xs, d):
             for i, c in enumerate(q): s.ax.plot(x + (i - (len(q) - 1) / 2) * 1.9, y, "o" if c != "l" else "D", ms=6 if c != "l" else 5.4, mfc={"f": "black", "l": "#E69F00", "o": "white"}[c], mec="black", mew=.6, zorder=5)
     for x, m, c, t in [(8, "o", "black", "Taken"), (17, "D", "#E69F00", "Taken, turbidity by laboratory"), (39, "o", "white", "Not yet taken")]: s.ax.plot(x, 12.2, m, ms=5.5, mfc=c, mec="black", mew=.6); s.text(x + 1.2, 12.2, t, 7, "left")
@@ -124,34 +132,39 @@ def f09(L, G):
     s.line([29, 36.2], [49.3, 49.3], .7); s.arrow((36.2, 6.4), (36.2, 4.6)); s.box(14.8, .5, 42.9, 4.1, "Suitability of the river, most suitable reach, and treatment required", ORANGE, 7.5, True); return s
 
 
-def f10(L, G):
+def f10(L, G, station="S2", week=3):
+    import wqi_analysis as W
+    v = FIELD[(FIELD.station == station) & (FIELD.week == week)][W.PARAMS].mean(); q = {p: W.qi(p, v[p]) for p in W.PARAMS}; c = {p: W.W[p] * q[p] for p in W.PARAMS}; tot = sum(c.values())
     s = Sheet(38); s.letter(0, 37, "a"); cx = [4, 17.5, 29, 40, 49, 56.8]; H = ["Parameter", "Measured", "Standard, $S_i$ (ideal)", "$Q_i$", "$W_i$", "$W_iQ_i$"]
-    R = [("Turbidity (NTU)", "68.0", "5 (0)", "1360.0", "0.3843", "522.6"), ("DO (mg/L)", "6.40", "5 (14.6)", "85.4", "0.3843", "32.8"), ("pH", "7.25", "8.5 (7)", "16.7", "0.2261", "3.8"), ("TDS (mg/L)", "116.5", "600 (0)", "19.4", "0.0032", "0.06"), ("EC (µS/cm)", "235", "900 (0)", "26.1", "0.0021", "0.06")]
+    R = [(t, f"{v[p]:.{k}f}", f"{W.S[p]:g} ({W.V_IDEAL[p]:g})", f"{q[p]:.1f}", f"{W.W[p]:.4f}", f"{c[p]:.{m}f}") for p, t, k, m in [("turbidity", "Turbidity (NTU)", 2, 1), ("DO", "DO (mg/L)", 2, 1), ("pH", "pH", 2, 1), ("TDS", "TDS (mg/L)", 1, 2), ("EC", "EC (µS/cm)", 1, 2)]]
     s.line([3, 57.5], [37.3] * 2, .9); s.line([3, 57.5], [34.1] * 2, .5)
     for j, (x, t) in enumerate(zip(cx, H)): ha = "left" if j == 0 else ("right" if j == 5 else "center"); s.text(x, 35.7, t, 7.5, ha); [s.text(x, 32.4 - i * 2.8, r[j], 7.5, ha) for i, r in enumerate(R)]
-    s.line([3, 57.5], [19.6] * 2, .5); s.text(4, 18, r"WQI $= \Sigma W_iQ_i \, / \, \Sigma W_i$", 7.5, "left"); s.text(49, 18, "1.0000", 7.5); s.text(56.8, 18, "559.4", 7.5, "right", weight="bold"); s.line([3, 57.5], [16.4] * 2, .9)
-    s.letter(0, 13.6, "b"); a = s.sub(3.4, 4.2, 53, 6.2); left = 0
-    for v, c, t in [(522.6, "#B07D4F", "Turbidity"), (32.8, "#4C78A8", "DO"), (4.0, "#BFBFBF", "pH, TDS, EC")]: a.barh(0, v, left=left, color=c, ec="black", lw=.5, height=.5, label=t); left += v
-    [a.axvline(v, color="black", lw=.6, ls=(0, (3, 2))) for v in (50, 100, 200, 300)]; a.set_xlim(0, 600); a.set_ylim(-.5, .5); a.set_yticks([]); a.set_xticks([0, 50, 100, 200, 300, 400, 500, 600]); a.tick_params(width=.6, length=2.5, direction="in", labelsize=7.5); a.set_xlabel("WQI, S2 in week 3", fontsize=8, labelpad=2)
-    for x, t in [(25, "Excel-\nlent"), (75, "Good"), (150, "Poor"), (250, "Very poor"), (450, "Unsuitable")]: a.text(x, .56, t, fontsize=7 if x > 30 else 6.5, ha="center", va="bottom", linespacing=1)
+    s.line([3, 57.5], [19.6] * 2, .5); s.text(4, 18, r"WQI $= \Sigma W_iQ_i \, / \, \Sigma W_i$", 7.5, "left"); s.text(49, 18, "1.0000", 7.5); s.text(56.8, 18, f"{tot:.1f}", 7.5, "right", weight="bold"); s.line([3, 57.5], [16.4] * 2, .9)
+    top = max(100 * np.ceil(tot * 1.06 / 100), 400); s.letter(0, 13.6, "b"); a = s.sub(3.4, 4.2, 53, 6.2); left = 0
+    for x, k, t in [(c["turbidity"], "#B07D4F", "Turbidity"), (c["DO"], "#4C78A8", "DO"), (c["pH"] + c["TDS"] + c["EC"], "#BFBFBF", "pH, TDS, EC")]: a.barh(0, x, left=left, color=k, ec="black", lw=.5, height=.5, label=t); left += x
+    [a.axvline(x, color="black", lw=.6, ls=(0, (3, 2))) for x in (50, 100, 200, 300)]; a.set_xlim(0, top); a.set_ylim(-.5, .5); a.set_yticks([]); a.set_xticks([0, 50] + list(range(100, int(top) + 1, 100))); a.tick_params(width=.6, length=2.5, direction="in", labelsize=7.5); a.set_xlabel(f"WQI, {station} in week {week}", fontsize=8, labelpad=2)
+    for x, t in [(25, "Excel-\nlent"), (75, "Good"), (150, "Poor"), (250, "Very poor"), ((300 + top) / 2, "Unsuitable")]: a.text(x, .56, t, fontsize=7 if x > 30 else 6.5, ha="center", va="bottom", linespacing=1)
     a.legend(fontsize=7, frameon=False, ncol=3, loc="lower right", bbox_to_anchor=(1.0, 1.28), borderaxespad=0, handlelength=1.2, columnspacing=1.2); return s
 
 
 def f11(L, G):
-    s = Sheet(41); s.letter(0, 40, "a"); D = [("2 Dec", 15), ("9 Dec", 9), ("10 Dec", 6), ("14 Dec", 6)]; u = 47 / 36; X = [10.5]
-    for _, n in D: X.append(X[-1] + n * u)
-    for i, (d, n) in enumerate(D): s.text((X[i] + X[i + 1]) / 2, 37.8, f"{d}\n(n = {n})")
-    for j in range(4):
-        y = 32.4 - j * 3.3; s.text(9.8, y + 1.2, f"Outer fold {j + 1}", 7.5, "right")
-        for i in range(4): s.box(X[i], y, X[i + 1] - X[i], 2.5, "Test" if i == j else "Train", ORANGE if i == j else "#D6E4F0", 7)
-    s.letter(0, 19.9, "b"); s.text(9.8, 18.4, "Inner folds\nof fold 4", 7.5, "right", va="top")
-    for j in range(3):
-        y = 16.8 - j * 3.1
-        for i in range(3): s.box(X[i], y, X[i + 1] - X[i], 2.4, "Validate" if i == j else "Fit", "#FFF2CC" if i == j else "#D6E4F0", 6.6 if i == 2 else 7)
-    s.box(X[3], 10.6, X[4] - X[3], 8.6, "Held out", "white", 7, ls=(0, (3, 2)))
-    s.letter(0, 7.4, "c")
-    for k, (t, b) in enumerate([("Test predictions", "Pooled, n = 36; 95% interval\nfrom resampled days"), ("Baselines", "Majority class; turbidity tree;\nWQI-formula limits"), ("Permutation test", "Labels shuffled, whole\nprocedure repeated")]): x = 3 + k * 18.6; s.box(x, 4.7, 17.3, 2.7, t, GREY, 7.5, True); s.box(x, .4, 17.3, 4.3, b, size=7)
-    s.arrow((11.6, 10.6), (11.6, 7.4)); s.arrow((20.3, 3.9), (21.6, 3.9)); s.arrow((38.9, 3.9), (40.2, 3.9)); return s
+    """Every sampling day is one column, so the diagram grows by itself."""
+    D = FIELD.groupby("date").size(); k = len(D); n = int(D.sum()); TR, TE, VA = "#D6E4F0", "#E8955C", "#FFE08A"; big = k <= 12
+    h = min(2.0, 20 / k); w = 23.6 / k; s = Sheet(19 + h * k); top = s.h - 6.0
+    def loop(x0, m, letter, title, label, diag):
+        s.letter(x0 - 4.6, s.h - 1.0, letter); s.text(x0 - 2.8, s.h - 1.0, title, 7.5, "left")
+        for i in range(m):
+            for j in range(k): held = j >= m; s.box(x0 + j * w, top - (i + 1) * h, w, h, fc="white" if held else diag if i == j else TR, ls=(0, (2, 1.4)) if held else "-", lw=.5)
+            if big or i in (0, m - 1): s.text(x0 - .6, top - (i + .5) * h, f"{i + 1}", 7, "right")
+        s.text(x0 - 3.4, top - m * h / 2, label, 7.5, rotation=90)
+        for j, (t, q) in enumerate(D.items()):
+            if big or j % 3 == 0: s.text(x0 + (j + .5) * w, top + 1.9, str(t.day), 7); s.text(x0 + (j + .5) * w, top + .7, f"({q})", 6)
+        s.text(x0 + k * w / 2, top + 3.4, f"Sampling day, {D.index[0]:%B}" + ("" if D.index[0].month == D.index[-1].month else f" to {D.index[-1]:%B}") + " (readings)", 7)
+    loop(5.0, k, "a", "Outer loop, test", "Fold", TE); loop(34.2, k - 1, "b", f"Inner loop of fold {k}, tuning", "Fold", VA); y = top - k * h - 2.0
+    for x, c, t, ls in [(5.0, TR, "Training days", "-"), (17.5, TE, "Test day", "-"), (27.2, VA, "Validation day", "-"), (40.5, "white", "Held-out test day", (0, (2, 1.4)))]: s.box(x, y - .7, 2.2, 1.4, fc=c, ls=ls, lw=.5); s.text(x + 2.9, y, t, 7, "left")
+    s.letter(.4, 8.7, "c")
+    for i, (t, b) in enumerate([("Test predictions", f"Pooled, n = {n}; 95% interval\nfrom resampled days"), ("Baselines", "Majority class; turbidity tree;\nWQI-formula limits"), ("Permutation test", "Labels shuffled, whole\nprocedure repeated")]): x = 3 + i * 18.6; s.box(x, 4.7, 17.3, 2.7, t, GREY, 7.5, True); s.box(x, .4, 17.3, 4.3, b, size=7)
+    s.arrow((20.3, 3.9), (21.6, 3.9)); s.arrow((38.9, 3.9), (40.2, 3.9)); return s
 
 
 def f12(L, G):

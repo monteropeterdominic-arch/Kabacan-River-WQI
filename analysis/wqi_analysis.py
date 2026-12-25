@@ -195,6 +195,7 @@ def sensitivity(week):
 
 if __name__ == "__main__":
     data, wk = load(*sys.argv[1:3])
+    data.to_csv("readings_with_wqi.csv", index=False)   # input of ml_review.py and ml_checks.py
     describe(data).to_csv("descriptive_statistics.csv")
     spatial_tests(data).to_csv("spatial_tests.csv", index=False)
     wk.to_csv("station_week_WQI.csv", index=False)

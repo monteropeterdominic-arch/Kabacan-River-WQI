@@ -106,15 +106,19 @@ def riparian(L):
     furniture(ax, ext, 1, at=(.03, .05)); grat(ax, ext, .01); ax.legend(handles=H, loc="lower right", fontsize=7.5, frameon=True, fancybox=False, facecolor="white", edgecolor="black", framealpha=1, title="100 m riparian strip", title_fontsize=7.5, borderpad=.6); return fig
 
 
-def wqi_weeks(L, wk):
-    base_rc(); ext = around(L, 5600, 2500); fig, axs = plt.subplots(3, 1, figsize=(5.0, 7.3)); fig.subplots_adjust(0.05, 0.085, 0.995, 0.995, hspace=.04)
-    cls = lambda v: "Excellent" if v <= 50 else "Good" if v <= 100 else "Poor" if v <= 200 else "Very poor" if v <= 300 else "Unsuitable"; off = {"S1": (-60, 420), "S2": (0, 560), "S3": (720, 60)}
-    for ax, w, t in zip(axs, (1, 2, 3), ["Week 1, 2 December", "Week 2, 9–10 December", "Week 3, 14 December only"]):
-        base(ax, L, ext, roads=False, soft=.2); ax.text(.012, .97, "abc"[w - 1], transform=ax.transAxes, fontsize=9, weight="bold", va="top", zorder=9, path_effects=HALO); ax.text(.045, .965, t, transform=ax.transAxes, fontsize=8, va="top", zorder=9, path_effects=HALO)
+def wqi_weeks(L, wk, dates):
+    """One panel per week, two to a row, so eight weeks still fit on a page."""
+    base_rc(); weeks = sorted(wk.week.unique()); rows = -(-len(weeks) // 2); ext = around(L, 5900, 2750); pw = 2.72; ph = pw * 2750 / 5900; H = rows * (ph + .06) + .78
+    fig = plt.figure(figsize=(5.8, H)); off = {"S1": (-250, 520), "S2": (0, 660), "S3": (900, 60)}
+    cls = lambda v: "Excellent" if v <= 50 else "Good" if v <= 100 else "Poor" if v <= 200 else "Very poor" if v <= 300 else "Unsuitable"
+    for i, w in enumerate(weeks):
+        r, c = divmod(i, 2); last = i + 2 >= len(weeks); ax = fig.add_axes([(.2 + c * (pw + .1)) / 5.8, 1 - (r + 1) * (ph + .06) / H, pw / 5.8, ph / H]); base(ax, L, ext, roads=False, soft=.2)
+        ax.text(.02, .955, "abcdefgh"[i], transform=ax.transAxes, fontsize=9, weight="bold", va="top", zorder=9, path_effects=HALO); ax.text(.075, .945, f"Week {w}, {dates[w]}", transform=ax.transAxes, fontsize=7.5, va="top", zorder=9, path_effects=HALO)
         for s, p in L.pt.items():
-            v = wk[(wk.week == w) & (wk.station == s)].WQI.iloc[0]; ax.scatter(p.x, p.y, s=v * .95, c=CLASS[cls(v)], edgecolors=NAVY, linewidths=1.1, zorder=6); ax.text(p.x + off[s][0], p.y + off[s][1], f"{s}: {v:.0f}", fontsize=7.5, weight="normal", ha="center", va="center", zorder=7, bbox=dict(boxstyle="square,pad=0.25", fc="white", ec="black", lw=.5))
-        furniture(ax, ext, 1, at=(.03, .06), north=(.965, .87) if w == 1 else None) if w == 1 else furniture(ax, ext, 1, at=(.03, .06), north=None); grat(ax, ext, .01, x=w == 3)
-    fig.legend(handles=[plt.Line2D([], [], marker="o", ls="", mfc=CLASS[k], mec=NAVY, ms=8, label=k) for k in ["Poor", "Very poor", "Unsuitable"]], loc="lower center", ncol=3, fontsize=7.5, frameon=False, title="WQI class (circle area proportional to the WQI)", title_fontsize=7.5); return fig
+            v = wk[(wk.week == w) & (wk.station == s)].WQI.iloc[0]; ax.scatter(p.x, p.y, s=v * .36, c=CLASS[cls(v)], edgecolors=NAVY, linewidths=.8, zorder=6); ax.text(p.x + off[s][0], p.y + off[s][1], f"{s}: {v:.0f}", fontsize=7, ha="center", va="center", zorder=7, bbox=dict(boxstyle="square,pad=0.2", fc="white", ec="black", lw=.5))
+        furniture(ax, ext, 1, at=(.03, .07), north=(.955, .86) if i == 0 else None); grat(ax, ext, .02, x=last, y=c == 0)
+    shown = [k for k in CLASS if k in {cls(v) for v in wk.WQI}]
+    fig.legend(handles=[plt.Line2D([], [], marker="o", ls="", mfc=CLASS[k], mec=NAVY, ms=7, label=k) for k in shown], loc="lower center", ncol=len(shown), fontsize=7.5, frameon=False, title="WQI class (circle area proportional to the WQI)", title_fontsize=7.5, bbox_to_anchor=(.5, 0)); return fig
 
 
 def profile(G):
@@ -155,7 +159,9 @@ def basin(L):
 
 if __name__ == "__main__":
     L = Layers(sys.argv[1]); out = sys.argv[2] if len(sys.argv) > 2 else "figures"; wk = pd.read_csv(os.path.join(HERE, "..", "data", "station_week_WQI.csv"))
-    for n, f in [("fig02_study_area", lambda: study_area(L)), ("fig05_riparian", lambda: riparian(L)), ("fig17_wqi_map", lambda: wqi_weeks(L, wk)), ("fig18_catchment", lambda: basin(L))]:
+    g = pd.read_csv(os.path.join(HERE, "..", "data", "field_readings.csv"), parse_dates=["date"]).groupby("week").date.agg(["min", "max"])
+    dates = {w: f"{a.day} {a:%B}" if a == b else f"{a.day}–{b.day} {b:%B}" if a.month == b.month else f"{a.day} {a:%b}–{b.day} {b:%b}" for w, a, b in g.itertuples()}
+    for n, f in [("fig02_study_area", lambda: study_area(L)), ("fig05_riparian", lambda: riparian(L)), ("fig17_wqi_map", lambda: wqi_weeks(L, wk, dates)), ("fig18_catchment", lambda: basin(L))]:
         fig = f(); fig.savefig(f"{out}/{n}.png", dpi=300); plt.close(fig); print(n)
     if len(sys.argv) > 3:   # folder with the catchment rasters
         fig = profile(sys.argv[3]); fig.savefig(f"{out}/fig04_catchment_profile.png", dpi=300)

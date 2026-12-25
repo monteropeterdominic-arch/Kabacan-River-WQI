@@ -7,8 +7,8 @@ The replicate readings of one station-visit share the same water and the same da
 so they are not independent samples. Two checks treat the visit as the unit:
   (a) linear mixed model on the readings: value ~ station + week, with a random
       intercept for each station-visit (statsmodels MixedLM, REML);
-  (b) two-way ANOVA (station + week, no interaction) on the 9 visit means, and a
-      Friedman test of stations within weeks (3 blocks).
+  (b) two-way ANOVA (station + week, no interaction) on the visit means, one per station
+      and week, and a Friedman test of stations within weeks (each week is a block).
 """
 import sys
 import warnings

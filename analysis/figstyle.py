@@ -1,10 +1,12 @@
 """Shared look of the thesis figures: white ground, Arial, 0.6 pt black frames, colour-blind-safe station colours."""
+import logging
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Circle, Polygon, PathPatch
 from matplotlib.path import Path
 
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)   # quiet when Arial is missing; Liberation Sans has the same widths
 PARCH, PARCH2, NAVY, GOLD, INK = "#FFFFFF", "#D9D9D9", "#33527A", "#E69F00", "#000000"
 RIVER, CLAY, LEAF, STONE = "#0072B2", "#D55E00", "#009E73", "#595959"
 STATION = {"S1": (RIVER, "o"), "S2": (CLAY, "s"), "S3": (LEAF, "^")}
