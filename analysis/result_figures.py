@@ -145,8 +145,8 @@ def checks(A):
     p = pd.read_csv(f"{A}/ml_permutation.csv"); lc = pd.read_csv(f"{A}/ml_learning_curve.csv"); base_rc(); fig, (a, b) = plt.subplots(1, 2, figsize=(5.8, 2.9)); fig.subplots_adjust(left=0.2, right=0.985, top=0.9, bottom=0.27, wspace=0.32)
     style(a, "x"); letter(a, "a", -0.03, 1.03, "")
     for i, r in p.iterrows():
-        a.plot([0, r.null_95], [-i, -i], color=PARCH2, lw=9, solid_capstyle="butt", zorder=2); a.plot([r.null_mean] * 2, [-i - .2, -i + .2], color=STONE, lw=1.4, zorder=3); a.plot(r.accuracy, -i, "o" if r.model != "Random Forest" else "s", ms=7, color=NAVY if r.set == "A" else CLAY, mec="white", zorder=4); a.text(1.04, -i, f"p = {r.p:.3f}" if r.p < .1 else f"p = {r.p:.2f}", fontsize=7.5, va="center", ha="left")
-    a.set_yticks([-i for i in p.index], [f"{r.model},\n{'all five' if r.set == 'A' else 'no turbidity'}" for _, r in p.iterrows()], fontsize=7.5); a.set_xlim(0, 1.38); a.set_xticks([0, .5, 1]); a.set_ylim(-3.6, .6); a.set_xlabel("Accuracy", fontsize=8)
+        a.plot([0, r.null_95], [-i, -i], color=PARCH2, lw=9, solid_capstyle="butt", zorder=2); a.plot([r.null_mean] * 2, [-i - .2, -i + .2], color=STONE, lw=1.4, zorder=3); a.plot(r.accuracy, -i, "o" if r.model != "Random Forest" else "s", ms=7, color=NAVY if r.set == "A" else CLAY, mec="white", zorder=4); a.text(1.08, -i, f"p = {r.p:.3f}" if r.p < .1 else f"p = {r.p:.2f}", fontsize=7.5, va="center", ha="left")
+    a.set_yticks([-i for i in p.index], [f"{r.model},\n{'all five' if r.set == 'A' else 'no turbidity'}" for _, r in p.iterrows()], fontsize=7.5); a.set_xlim(0, 1.44); a.set_xticks([0, .5, 1]); a.set_ylim(-3.6, .6); a.set_xlabel("Accuracy", fontsize=8)
     style(b); letter(b, "b", -0.1, 1.03, "")
     for (fs, m), g in lc.groupby(["set", "model"]):
         g = g.dropna(); b.plot(g.train_days, g.acc_mean, color=NAVY if fs == "A" else CLAY, marker="o" if m == "Decision Tree" else "s", ls="-" if m == "Decision Tree" else (0, (3, 1.5)), lw=1.5, ms=5.5, mec="white", mew=0.7)

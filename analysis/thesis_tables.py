@@ -18,6 +18,7 @@ SS = ["S1", "S2", "S3"]; ROLE = {"S1": "Upstream reference", "S2": "Proposed int
 V = [("pH", "pH"), ("turbidity", "Turbidity"), ("TDS", "TDS"), ("DO", "DO"), ("EC", "EC"), ("WQI", "WQI")]
 pv = lambda p: "< 0.001" if p < 0.001 else f"{p:.3f}"
 sg = lambda x, k=1: f"{x:+.{k}f}".replace("-", "−")
+sc = lambda x, k=1: sg(x, 2 if abs(x) < 0.05 else k)  # a change under 0.05 is shown with two decimals, not as 0.0
 
 
 def span(dates):
@@ -97,10 +98,10 @@ def build(field, rain, out):
         for c, x in (add or {}).items(): M[c] += x
         return M.apply(W.wqi, axis=1)
     for q, f in [(29, {"turbidity": 1.3}), (30, {"TDS": 1.25, "EC": 1.15}), (31, {"DO": 0.8})]:
-        x = moved(f); T[q] = [["Station", "Baseline WQI", "Scenario WQI", "Change", "Change (%)", "Class change"]] + [[s, f"{w0[s]:.1f}", f"{x[s]:.1f}", sg(x[s] - w0[s]), sg(100 * (x[s] / w0[s] - 1)) + "%", f"{cl(w0[s])} → {cl(x[s])}"] for s in SS]
+        x = moved(f); T[q] = [["Station", "Baseline WQI", "Scenario WQI", "Change", "Change (%)", "Class change"]] + [[s, f"{w0[s]:.1f}", f"{x[s]:.1f}", sc(x[s] - w0[s]), sc(100 * (x[s] / w0[s] - 1)) + "%", f"{cl(w0[s])} → {cl(x[s])}"] for s in SS]
     for q, c in [(32, "pH"), (33, "turbidity"), (34, "TDS"), (35, "DO"), (36, "EC")]:
         lo, hi = (moved(add={c: -0.5}), moved(add={c: 0.5})) if c == "pH" else (moved({c: 0.8}), moved({c: 1.2}))
-        T[q] = [["Station", "Tier 1 WQI", "Tier 2 (baseline)", "Tier 3 WQI", "Change (T1 / T3)", "Class (T1 / T2 / T3)"]] + [[s, f"{lo[s]:.1f}", f"{w0[s]:.1f}", f"{hi[s]:.1f}", f"{sg(lo[s] - w0[s])} / {sg(hi[s] - w0[s])}", f"{cl(lo[s])} / {cl(w0[s])} / {cl(hi[s])}"] for s in SS]
+        T[q] = [["Station", "Tier 1 WQI", "Tier 2 (baseline)", "Tier 3 WQI", "Change (T1 / T3)", "Class (T1 / T2 / T3)"]] + [[s, f"{lo[s]:.1f}", f"{w0[s]:.1f}", f"{hi[s]:.1f}", f"{sc(lo[s] - w0[s])} / {sc(hi[s] - w0[s])}", f"{cl(lo[s])} / {cl(w0[s])} / {cl(hi[s])}"] for s in SS]
     T[37] = [["Station", "Mean WQI", "Class", "Mean turbidity (NTU)", "Turbidity for WQI ≤ 100 (NTU)", "Main limiting parameter", "Indicated treatment"]] + [[s, f"{w0[s]:.1f}", cl(w0[s]), f"{B.loc[s, 'turbidity']:.2f}", f"{limit_for(B.loc[s], 100):.1f}", "Turbidity", "Coagulation, sedimentation, and filtration, then disinfection"] for s in SS]
     return {str(q): [r for r in v if r] for q, v in sorted(T.items())}
 

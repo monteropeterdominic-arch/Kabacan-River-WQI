@@ -40,7 +40,7 @@ The Kabacan Water District is considering the Kabacan River as a raw-water sourc
 | Folder | Contents |
 |---|---|
 | `data/` | `field_readings.csv` (raw field sheet transcription), `rain_daily.csv` (Open-Meteo daily rain at the station and upper catchment), `readings_with_wqi.csv`, `station_week_WQI.csv`, ML performance tables |
-| `analysis/` | `wqi_analysis.py` (WQI, statistics, ML, sensitivity), `ml_review.py` (nested CV, baselines, confidence intervals), `robustness.py` (WQI uncertainty), `stats_visit.py` (visit-level tests), `ml_checks.py` (learning curves, permutation tests, baselines), `weekly_analysis.py` (data check, ranking and ways of splitting the data, for each new week), `thesis_tables.py` (every Chapter 4 table), `twin_data.py` (data of the 3D twin), `maps.py`, `schematics.py` and `result_figures.py` (thesis figures) |
+| `analysis/` | `wqi_analysis.py` (WQI, statistics, ML, sensitivity), `ml_review.py` (nested CV, baselines, confidence intervals), `robustness.py` (WQI uncertainty), `stats_visit.py` (visit-level tests, and the sampling day as a block), `ml_checks.py` (learning curves, permutation tests, baselines), `weekly_analysis.py` (data check, ranking and ways of splitting the data, for each new week), `thesis_tables.py` (every Chapter 4 table), `twin_data.py` (data of the 3D twin), `maps.py`, `schematics.py` and `result_figures.py` (thesis figures) |
 | `figures/` | Thesis figures (station map, WQI map, basin, riparian reaches, parameters, rainfall, WQI, ML); `thesis/` holds the 20 figures of the manuscript, weeks 1–4. The files directly in `figures/` are earlier drafts from weeks 1–3. What changed and why: `IMPROVEMENTS.md` |
 | `gis/` | Sampling station positions (EPSG:4326) and the S1 reach |
 | `docs/` | The interactive 3D twin (three.js + Leaflet), published with GitHub Pages from the `gh-pages` branch |
@@ -54,7 +54,7 @@ python ../analysis/wqi_analysis.py ../data/field_readings.csv ../data/rain_daily
 python ../analysis/ml_review.py readings_with_wqi.csv                 # a few minutes
 python ../analysis/robustness.py ../data/field_readings.csv
 python ../analysis/stats_visit.py ../data/field_readings.csv
-python ../analysis/ml_checks.py readings_with_wqi.csv                 # slow: 30 to 60 minutes with four weeks
+python ../analysis/ml_checks.py readings_with_wqi.csv                 # slow: about an hour on two cores with four weeks
 python ../analysis/thesis_tables.py ../data/field_readings.csv ../data/rain_daily.csv . thesis_tables.json
 python ../analysis/weekly_analysis.py ../data/field_readings.csv ../data/rain_daily.csv weekly
 ```
@@ -63,8 +63,10 @@ python ../analysis/weekly_analysis.py ../data/field_readings.csv ../data/rain_da
 
 1. Add the rows to `data/field_readings.csv` and the days to `data/rain_daily.csv` (it must reach the day before the last visit).
 2. Run the commands above. No script names a week, so nothing in the code has to change.
-3. Copy `readings_with_wqi.csv`, `station_week_WQI.csv` and `ml_nested_*` to `data/`, and the `robust_*`, `stats_visit.csv` and other `ml_*` tables to `data/uncertainty/`.
+3. Copy `readings_with_wqi.csv`, `station_week_WQI.csv` and `ml_nested_*` to `data/`, and the `robust_*`, `stats_visit.csv`, `stats_day.csv` and other `ml_*` tables to `data/uncertainty/`.
 4. Run `python analysis/twin_data.py` for the twin and the figure scripts for the figures.
+
+The first five scripts are also printed in Appendix E of the manuscript.
 
 ## Data notes
 

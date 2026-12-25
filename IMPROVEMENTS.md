@@ -30,7 +30,7 @@ Turbidity error is the ±8% stated in Chapter 3. The errors for pH (±0.02), DO 
 | Result | Panel question it answers |
 |---|---|
 | With turbidity the Decision Tree gets 60 of 60 right. The class is calculated from the same parameters, mostly from turbidity, and the tree found the two cut points of the formula (21.7 and 34.2 NTU; the formula gives about 21 and 34). It restates the index. It is not proof of a strong model. | Is 100% too good to be true? |
-| Without turbidity: Decision Tree 0.38, Random Forest 0.50. Guessing gives 0.46, and always answering "Poor" gives 0.57. The other probes have not been shown to replace the turbidimeter; 60 readings cannot prove that they never could. | Can cheap probes replace the turbidimeter? |
+| Without turbidity: Decision Tree 0.38, Random Forest 0.50. Guessing gives 0.46, and always answering "Poor" gives 0.57. Shuffled labels do as well (p = 0.66 and 0.84, Figure 20). The other probes have not been shown to replace the turbidimeter; 60 readings cannot prove that they never could. | Can cheap probes replace the turbidimeter? |
 | The split matters. For the probes alone, the Random Forest scores 0.68 when every reading is treated as independent, 0.48 when station-weeks are kept together, and 0.42 when a whole week is held out. | Did you split the data at random? |
 | The two models do not differ significantly with all five parameters (60 against 57 right, p = 0.25). On a held-out week the tree gets 0.98 and the forest 0.70. | Which model is better, and will it hold next month? |
 | Limits solved from the WQI formula get 58 of 60 right with no learning. | Why use machine learning if the WQI is a formula? |
@@ -41,7 +41,7 @@ Good answer to the last one: the models were an objective of the study, and thei
 
 ## 5. Figures
 
-All 20 figures follow the style of Q1 journal figures: white ground, Arial, thin black frames, small bold panel letters, and the same colour and marker for each station everywhere. Figures 7, 10, 11, 13 to 17 and 19 were redrawn with weeks 1 to 4; Figure 20 still shows weeks 1 to 3 while its long test is rerun. The scripts now take the weeks, dates and values from the data. Files are in `figures/thesis/` at 300 dpi; the code is in `analysis/figstyle.py`, `analysis/maps.py`, `analysis/schematics.py` and `analysis/result_figures.py`.
+All 20 figures follow the style of Q1 journal figures: white ground, Arial, thin black frames, small bold panel letters, and the same colour and marker for each station everywhere. Figures 7, 10, 11, 13 to 17, 19 and 20 were redrawn with weeks 1 to 4. The scripts now take the weeks, dates and values from the data. Files are in `figures/thesis/` at 300 dpi; the code is in `analysis/figstyle.py`, `analysis/maps.py`, `analysis/schematics.py` and `analysis/result_figures.py`.
 
 ## 6. Formulas
 
