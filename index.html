@@ -144,7 +144,7 @@ footer{border-top:1px solid var(--line)}
 <header class="band hero" id="story"><div class="wrap">
  <p class="note">Undergraduate thesis · BS Civil Engineering · University of Southern Mindanao</p>
  <h2>Every reading broke the turbidity limit: the Kabacan River needs treatment before Kabacan can use it</h2>
- <p class="lede">Preliminary results, weeks 1–4 of 8. Sixty field readings at three stations put the river in the <b>Poor</b> class in week 1 and <b>Very poor</b> after the early-December rain. By week 4 the water was clearing, with S1 and S3 back in Poor. The station beside the proposed intake, S2, reached <b>Unsuitable</b> in week 3 and had the highest index on eight of the nine sampling days. Turbidity alone makes up 70–91% of the index; pH, TDS, EC and dissolved oxygen are within their limits.</p>
+ <p class="lede">Preliminary results, weeks 1–4 of 8. Sixty field readings at three stations put the river in the <b>Poor</b> class in week 1 and <b>Very poor</b> after the early-December rain. By week 4 the water was clearing, with S1 and S3 back in Poor. The station beside the proposed intake, S2, stayed <b>Very poor</b> and had the highest index on seven of the nine sampling days. Turbidity alone makes up 70–88% of the index; pH, TDS, EC and dissolved oxygen are within their limits.</p>
  <div class="kpis" id="kpis"></div>
 </div></header>
 
@@ -256,7 +256,7 @@ const hbars=(rows,max,unit,cols)=>{const bh=12,gap=4,lw=96,Wd=400;let y=4,o="";
  rows.forEach(r=>{o+=`<text x="0" y="${y+(bh+gap)*r[1].length/2+2}" class="cl">${r[0]}</text>`;
   r[1].forEach((v,i)=>{const w=(Wd-lw-44)*Math.min(v,max)/max;o+=`<rect x="${lw}" y="${y}" width="${w}" height="${bh}" rx="3" fill="${cols[i]}"/><text x="${lw+w+5}" y="${y+bh-1}">${v}${unit}</text>`;y+=bh+gap});y+=10});
  return `<svg viewBox="0 0 ${Wd} ${y}" role="img">${o}</svg>`};
-const w1=wk(1,"S2"),w2=wk(2,"S2"),w3=wk(3,"S2"),w4=wk(4,"S2"); const topR=DATA.readings.reduce((a,b)=>b.turb>a.turb?b:a);
+const w1=wk(1,"S2"),w2=wk(2,"S2"),w3=wk(3,"S2"),w4=wk(4,"S2"); const s2top=Math.max(...DATA.readings.filter(r=>r.st==="S2"&&r.date==="2026-12-14").map(r=>r.turb));
 const mlr=(m,s)=>DATA.ml.find(x=>x.model===m&&x.set===s), pc=x=>Math.round(100*x);
 const CHAP=[
  {k:"q",kick:"The question",t:"Can this river supply Kabacan?",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-02",
@@ -270,19 +270,19 @@ const CHAP=[
   <p>Forest, farmland and the town of Kabacan sit where satellites and maps place them: trees where ESA WorldCover maps tree cover, farmland as the true shape of its large cropland patches, and buildings from OpenStreetMap, with USM, the Kabacan Water District and the Municipal Hall drawn from their real footprints.</p><p class="src">Catchment and Strahler streams: SuperMap iDesktopX hydrology on the Copernicus GLO-30 DEM. Sediment flux is a relative ranking, not tonnes. Trees and town blocks are symbols, enlarged to show where they are abundant; farmland and landmarks are drawn at true size (landmark heights ×3).</p>`},
  {k:"w1",kick:"Week 1 · 2 Dec",t:"Already Poor before the rains",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-02",week:1,
   b:`<div class="big">WQI ${w1.WQI.toFixed(0)}</div><div class="bigs">S2, week 1 · class <b style="color:${ccol(w1.WQI_class)}">${w1.WQI_class}</b></div>
-  <div class="chart">${hbars(ST.map(s=>[s.id,[+wk(1,s.id).turbidity.toFixed(1)]]),80," NTU",[CLS[2][2]])}</div>
+  <div class="chart">${hbars(ST.map(s=>[s.id,[+wk(1,s.id).turbidity.toFixed(1)]]),40," NTU",[CLS[2][2]])}</div>
   <p>All three stations sat at about <b>11.7 NTU</b>, more than twice the 5 NTU drinking-water limit. pH, TDS, EC and dissolved oxygen were all inside their limits.</p>`},
  {k:"w2",kick:"Week 2 · 9–10 Dec",t:"The water turns brown",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-10",week:2,
   b:`<div class="big">${w1.turbidity.toFixed(0)} → ${w2.turbidity.toFixed(0)} NTU</div><div class="bigs">S2 turbidity, week 1 → week 2</div>
   <div class="chart">${hbars(ST.map(s=>[s.id,[+wk(1,s.id).WQI.toFixed(0),+wk(2,s.id).WQI.toFixed(0)]]),300,"",[CLS[2][2],CLS[3][2]])}</div><div class="leg"><span><i style="background:${CLS[2][2]}"></i>week 1 WQI</span><span><i style="background:${CLS[3][2]}"></i>week 2 WQI</span></div>
   <p>After the late-November and early-December rains upstream, every station dropped to <b>Very poor</b>. S2, beside the intake, was the muddiest of the three.</p>`},
- {k:"w3",kick:`Week 3 · ${wspan(3)}`,t:"Unsuitable at the intake",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-14",week:3,
+ {k:"w3",kick:`Week 3 · ${wspan(3)}`,t:"S2 clears more slowly",lon:124.8436,lat:7.116,view:"stn",day:"2026-12-14",week:3,
   b:`<div class="big" style="color:${ccol(w3.WQI_class)}">WQI ${w3.WQI.toFixed(0)}</div><div class="bigs">S2, week 3 mean: ${w3.turbidity.toFixed(0)} NTU, ${(w3.turbidity/5).toFixed(0)}× the limit</div>
-  <div class="chart">${hbars(ST.map(s=>[s.id,[+wk(3,s.id).turbidity.toFixed(0)]]),80," NTU",[CLS[3][2]])}</div>
-  <p>S2 read <b>${topR.turb.toFixed(0)} NTU</b> on 14 Dec, more than twice S1 upstream and S3 downstream on the same day. The water was clearer again at S3, so the cause may be close to the intake site, such as bank work or disturbed water. That is not confirmed yet.</p>`},
+  <div class="chart">${hbars(ST.map(s=>[s.id,[+wk(3,s.id).turbidity.toFixed(0)]]),40," NTU",[CLS[3][2]])}</div>
+  <p>S3 was back in <b>Poor</b>, but S1 and S2 stayed <b>Very poor</b>. S2 still read <b>${s2top.toFixed(0)} NTU</b> on 14 Dec, the highest of the three stations that day, and fell to 15 NTU two days later. The cause may be close to the intake site, such as bank work or disturbed water. That is not confirmed yet.</p>`},
  {k:"w4",kick:`Week 4 · ${wspan(4)}`,t:"The river clears, slowly",lon:124.8436,lat:7.116,view:"stn",day:LASTD,week:4,
   b:`<div class="big">${meanT(LASTD).toFixed(0)} NTU</div><div class="bigs">mean of the three stations on ${dname(LASTD)}, about 20 days after the storm</div>
-  <div class="chart">${hbars(ST.map(s=>[s.id,[+wk(3,s.id).WQI.toFixed(0),+wk(4,s.id).WQI.toFixed(0)]]),400,"",[CLS[3][2],CLS[2][2]])}</div><div class="leg"><span><i style="background:${CLS[3][2]}"></i>week 3 WQI</span><span><i style="background:${CLS[2][2]}"></i>week 4 WQI</span></div>
+  <div class="chart">${hbars(ST.map(s=>[s.id,[+wk(3,s.id).WQI.toFixed(0),+wk(4,s.id).WQI.toFixed(0)]]),300,"",[CLS[3][2],CLS[2][2]])}</div><div class="leg"><span><i style="background:${CLS[3][2]}"></i>week 3 WQI</span><span><i style="background:${CLS[2][2]}"></i>week 4 WQI</span></div>
   <p>S1 and S3 are back in <b>Poor</b>. S2 is still <b>${w4.WQI_class}</b> for the week. Even the clearest reading of the week was more than twice the 5 NTU limit.</p>`},
  {k:"why",kick:"What drives the index",t:"One parameter decides the class",lon:124.8436,lat:7.116,view:"stn",day:LASTD,
   b:`<div class="chart">${hbars(WEEKS.map(w=>["Week "+w,ST.map(s=>Math.round(shareT(wk(w,s.id))))]),100,"%",["#5aa9d6","#d0453a","#4f9a4a"])}</div><div class="leg">${ST.map((s,i)=>`<span><i style="background:${["#5aa9d6","#d0453a","#4f9a4a"][i]}"></i>${s.id}</span>`).join("")}</div>
@@ -579,12 +579,12 @@ setWeekCbs.push(()=>{colorMarkers();pick(PICK)});colorMarkers();pick("S2");
 (function chart(){
  const svg=document.getElementById("chart"),Wd=1100,Ht=360,L0=56,R0=56,T0=16,B0=44,iw=Wd-L0-R0;svg.setAttribute("viewBox",`0 0 ${Wd} ${Ht}`);
  const days=DATA.rain.map(r=>r.d),n=days.length,bw=iw/n,X=i=>L0+i*bw+bw/2,di=d=>days.indexOf(d);
- const rmax=Math.max(...DATA.rain.map(r=>r.up))*1.1,tmax=80,y1=T0,h1=110,y2=T0+h1+30,h2=Ht-B0-y2;
+ const rmax=Math.max(...DATA.rain.map(r=>r.up))*1.1,tmax=40,y1=T0,h1=110,y2=T0+h1+30,h2=Ht-B0-y2;
  const SC={S1:"#5aa9d6",S2:"#d0453a",S3:"#4f9a4a"};let s="";
  s+=`<text x="${L0-8}" y="${y1+10}" text-anchor="end">${Math.round(rmax)} mm</text><text x="${L0-8}" y="${y1+h1}" text-anchor="end">0</text>`;
  DATA.rain.forEach((r,i)=>{const h=r.up/rmax*h1;s+=`<rect x="${L0+i*bw+2}" y="${y1+h1-h}" width="${bw-4}" height="${h}" fill="#5aa9d6" fill-opacity=".7"><title>${r.d}: ${r.up} mm upper catchment, ${r.st} mm at the stations</title></rect>`});
  s+=`<line x1="${L0}" x2="${L0+iw}" y1="${y1+h1}" y2="${y1+h1}" stroke="currentColor" opacity=".3"/><text x="${L0}" y="${y1+h1+14}">Daily rain, upper catchment</text>`;
- [0,20,40,60,80].forEach(v=>{const y=y2+h2-v/tmax*h2;s+=`<line x1="${L0}" x2="${L0+iw}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${L0-8}" y="${y+4}" text-anchor="end">${v}</text>`});
+ [0,10,20,30,40].forEach(v=>{const y=y2+h2-v/tmax*h2;s+=`<line x1="${L0}" x2="${L0+iw}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${L0-8}" y="${y+4}" text-anchor="end">${v}</text>`});
  const yl=y2+h2-5/tmax*h2;s+=`<line x1="${L0}" x2="${L0+iw}" y1="${yl}" y2="${yl}" stroke="#d0453a" stroke-dasharray="5 4"/><text x="${L0+iw+4}" y="${yl+4}" style="fill:#d0453a">5 NTU</text>`;
  s+=`<text transform="translate(16 ${y2+h2/2}) rotate(-90)" text-anchor="middle">Turbidity (NTU)</text>`;
  const off={S1:-0.22,S2:0,S3:0.22};
@@ -620,7 +620,7 @@ setWeekCbs.push(()=>{colorMarkers();pick(PICK)});colorMarkers();pick("S2");
  const order=[["Majority class","–","Majority-class guess"],["Turbidity only","A","Turbidity rule (2 splits)"],["Decision Tree","A","Decision Tree, 5 parameters"],["Random Forest","A","Random Forest, 5 parameters"],["Decision Tree","B","Decision Tree, no turbidity"],["Random Forest","B","Random Forest, no turbidity"]];
  const X=v=>L0+v*iw;let s="";
  [0,.25,.5,.75,1].forEach(v=>s+=`<line x1="${X(v)}" x2="${X(v)}" y1="10" y2="${Ht-30}" stroke="currentColor" opacity=".08"/><text x="${X(v)}" y="${Ht-14}" text-anchor="middle" style="fill:var(--mut);font-size:12px">${v}</text>`);
- s+=`<line x1="${X(DATA.chance)}" x2="${X(DATA.chance)}" y1="10" y2="${Ht-30}" stroke="#777" stroke-dasharray="4 3"/><text x="${X(DATA.chance)+4}" y="${Ht-34}" style="fill:var(--mut);font-size:11px">proportional guess</text>`;
+ s+=`<line x1="${X(DATA.chance)}" x2="${X(DATA.chance)}" y1="10" y2="${Ht-30}" stroke="#777" stroke-dasharray="4 3"/><text x="${X(DATA.chance)-4}" y="${Ht-33}" text-anchor="end" style="fill:var(--mut);font-size:11px">proportional guess</text>`;
  order.forEach(([m,st,lab],i)=>{const r=DATA.ml.find(x=>x.model===m&&x.set===st);if(!r)return;const y=24+i*34,col=m==="Majority class"||m==="Turbidity only"?"#9a9384":st==="A"?"#283044":"#d9773a";
   s+=`<text x="${L0-8}" y="${y+4}" text-anchor="end" style="fill:var(--ink);font-size:12px">${lab}</text><line x1="${X(r.boot_lo)}" x2="${X(r.boot_hi)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2"/><circle cx="${X(r.acc)}" cy="${y}" r="5" fill="${col}"/><text x="${X(r.boot_hi)+6}" y="${y+4}" style="fill:${col};font-size:12px">${r.acc.toFixed(2)}</text>`});
  svg.innerHTML=s;
