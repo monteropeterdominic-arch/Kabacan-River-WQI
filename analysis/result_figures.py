@@ -33,15 +33,15 @@ def handles(ax=None):
 
 def readings():
     base_rc(); fig, axs = plt.subplots(2, 3, figsize=(5.8, 4.1)); fig.subplots_adjust(left=0.085, right=0.995, top=0.96, bottom=0.14, wspace=0.42, hspace=0.26)
-    P = [("turbidity", "Turbidity (NTU)", (0, 80), 5, "limit 5"), ("DO", "Dissolved oxygen (mg/L)", (4.4, 7.0), 5, "minimum 5"), ("pH", "pH", (6.3, 8.7), (6.5, 8.5), None),
-         ("TDS", "TDS (mg/L)", (0, 720), 600, "limit 600"), ("EC", "EC (µS/cm)", (0, 1080), 900, "adopted limit 900"), ("WQI", "Water Quality Index", (0, 650), None, None)]
+    P = [("turbidity", "Turbidity (NTU)", (0, 42), 5, "limit 5"), ("DO", "Dissolved oxygen (mg/L)", (4.4, 7.0), 5, "minimum 5"), ("pH", "pH", (6.3, 8.7), (6.5, 8.5), None),
+         ("TDS", "TDS (mg/L)", (0, 720), 600, "limit 600"), ("EC", "EC (µS/cm)", (0, 1080), 900, "adopted limit 900"), ("WQI", "Water Quality Index", (0, 380), None, None)]
     rng = np.random.default_rng(1)
     for ax, (p, t, yl, lim, lab), L in zip(axs.flat, P, "abcdef"):
         style(ax); letter(ax, L, -0.2, 1.0); ax.set_ylabel(t, fontsize=8, labelpad=2); ax.set_ylim(*yl); ax.set_xlim(0.5, NW + 0.62)
         if p == "WQI":
-            for a, b, k in [(0, 100, None), (100, 200, "Poor"), (200, 300, "Very poor"), (300, 650, "Unsuitable")]:
+            for a, b, k in [(0, 100, None), (100, 200, "Poor"), (200, 300, "Very poor"), (300, 380, "Unsuitable")]:
                 if k: ax.axhspan(a, b, color=CLASS[k], alpha=0.28, lw=0, zorder=0)
-            for x, y, k, ha in [(2, 140, "Poor", "center"), (0.55, 250, "Very\npoor", "left"), (0.55, 610, "Unsuitable", "left")]: ax.text(x, y, k, fontsize=7, va="center", ha=ha, color=INK)
+            for x, y, k, ha in [(2, 140, "Poor", "center"), (0.55, 250, "Very\npoor", "left"), (0.55, 345, "Unsuitable", "left")]: ax.text(x, y, k, fontsize=7, va="center", ha=ha, color=INK)
             ax.grid(False)
         elif isinstance(lim, tuple):
             ax.axhspan(*lim, color=CLASS["Good"], alpha=0.25, lw=0, zorder=0); ax.text(0.56, 8.2, "standard 6.5–8.5", fontsize=7, va="center")
@@ -56,7 +56,7 @@ def readings():
                 ax.plot(x + np.linspace(-0.07, 0.07, len(v)), v, m, ms=3, mfc=c, mec="none", alpha=0.6, zorder=3); ax.plot([x - 0.11, x + 0.11], [v.mean() if p != "WQI" else wk[(wk.week == w) & (wk.station == s)].WQI.iloc[0]] * 2, color=c, lw=2, zorder=4)
         ax.set_xticks(WK, [f"Wk {w}" for w in WK] if NW < 6 else WK)
         if p == "EC": ax.set_yticks([0, 200, 400, 600, 800])
-    axs[0, 0].text(1.62, 9.4, "limit 5", fontsize=7, color="#8A2C22", ha="left", va="center")
+    axs[0, 0].text(1.62, 6.9, "limit 5", fontsize=7, color="#8A2C22", ha="left", va="center")
     h = handles() + [plt.Line2D([], [], color=INK, lw=2, label="Weekly mean")]
     fig.legend(handles=h, loc="lower center", ncol=4, fontsize=7.5, frameon=False, columnspacing=1.2, handletextpad=0.4, bbox_to_anchor=(0.52, 0.0)); return fig
 
@@ -74,10 +74,10 @@ def rain():
     style(a); a.bar(r.date, r.rain_upper_mm, width=0.75, color="#9ECAE1", ec="black", lw=0.4, zorder=2, label="Upper catchment"); a.plot(r.date, r.rain_station_mm, "D", ms=3.6, mfc="white", mec="black", mew=1, zorder=3, label="Stations")
     a.set_ylabel("Rainfall (mm d⁻¹)", fontsize=8); a.set_ylim(0, 52); letter(a, "a", -0.075, 1.03, ""); a.legend(fontsize=7.5, frameon=False, loc="upper left", ncol=2, handletextpad=0.4)
     pk = r.loc[r.rain_upper_mm.idxmax()]; a.annotate(f"{pk.rain_upper_mm:.0f} mm, 3 Dec", (pk.date, pk.rain_upper_mm), (pk.date + pd.Timedelta(days=1.2), 45), fontsize=7.5, va="center", arrowprops=dict(arrowstyle="-", lw=0.7, color=INK))
-    style(b); letter(b, "b", -0.075, 1.03, ""); b.axhline(5, color=CLASS["Unsuitable"], lw=1.1, ls=(0, (5, 2))); b.text(r.date.min(), 7, "PNSDW limit, 5 NTU", fontsize=7.5, color="#8A2C22", va="bottom")
+    style(b); letter(b, "b", -0.075, 1.03, ""); b.axhline(5, color=CLASS["Unsuitable"], lw=1.1, ls=(0, (5, 2))); b.text(r.date.min(), 5.8, "PNSDW limit, 5 NTU", fontsize=7.5, color="#8A2C22", va="bottom")
     for s in SS:
         c, m = STATION[s]; g = d[d.station == s]; b.plot(g.date + pd.to_timedelta({"S1": -7, "S2": 0, "S3": 7}[s], "h"), g.turbidity, m, ms=4.6, mfc=c, mec="white", mew=0.5, zorder=3)
-    b.set_ylabel("Turbidity (NTU)", fontsize=8); b.set_ylim(0, 82); b.xaxis.set_major_locator(mdates.DayLocator(interval=5)); b.xaxis.set_major_formatter(mdates.DateFormatter("%-d %b"))
+    b.set_ylabel("Turbidity (NTU)", fontsize=8); b.set_ylim(0, 42); b.xaxis.set_major_locator(mdates.DayLocator(interval=5)); b.xaxis.set_major_formatter(mdates.DateFormatter("%-d %b"))
     b.set_xlim(r.date.min() - pd.Timedelta(hours=16), max(r.date.max(), d.date.max()) + pd.Timedelta(hours=16)); fig.legend(handles=handles(), loc="lower center", ncol=3, fontsize=7.5, frameon=False, bbox_to_anchor=(0.54, 0), handletextpad=0.3); return fig
 
 

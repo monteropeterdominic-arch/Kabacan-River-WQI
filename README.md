@@ -13,11 +13,11 @@ WQI of each station and week, weighted arithmetic method; a higher value means w
 | Station | Week 1 | Week 2 | Week 3 | Week 4 | Mean |
 |---|---|---|---|---|---|
 | S1, upstream | 127.9 Poor | 224.1 Very poor | 204.8 Very poor | 173.0 Poor | **182.4** Poor |
-| S2, proposed intake | 127.7 Poor | 288.6 Very poor | 394.6 Unsuitable | 212.2 Very poor | **255.8** Very poor |
+| S2, proposed intake | 127.7 Poor | 288.6 Very poor | 235.5 Very poor | 212.2 Very poor | **216.0** Very poor |
 | S3, downstream | 127.0 Poor | 244.7 Very poor | 165.9 Poor | 154.2 Poor | **172.9** Poor |
 
-- Turbidity was above the 5 NTU limit in all 60 readings and makes up about 82% of the index. The other four parameters were within their limits.
-- S3 looks most suitable so far and S2 least. S1 and S3 are too close to separate, and on the station-week means the difference among stations is not yet significant (p = 0.059 in the mixed model, 0.136 on the means).
+- Turbidity was above the 5 NTU limit in all 60 readings and makes up about 81% of the index. The other four parameters were within their limits.
+- S3 looks most suitable so far and S2 least. S1 and S3 are too close to separate, and on the station-weeks the difference among stations is possible but not confirmed (p = 0.008 in the mixed model, 0.045 on the means, 0.105 in the Friedman test).
 - The models classify the WQI only when they are given turbidity, because the class is calculated mostly from it.
 
 ## Why
@@ -41,7 +41,7 @@ The Kabacan Water District is considering the Kabacan River as a raw-water sourc
 |---|---|
 | `data/` | `field_readings.csv` (raw field sheet transcription), `rain_daily.csv` (Open-Meteo daily rain at the station and upper catchment), `readings_with_wqi.csv`, `station_week_WQI.csv`, ML performance tables |
 | `analysis/` | `wqi_analysis.py` (WQI, statistics, ML, sensitivity), `ml_review.py` (nested CV, baselines, confidence intervals), `robustness.py` (WQI uncertainty), `stats_visit.py` (visit-level tests, and the sampling day as a block), `ml_checks.py` (learning curves, permutation tests, baselines), `weekly_analysis.py` (data check, ranking and ways of splitting the data, for each new week), `thesis_tables.py` (every Chapter 4 table), `twin_data.py` (data of the 3D twin), `maps.py`, `schematics.py` and `result_figures.py` (thesis figures) |
-| `figures/` | Thesis figures (station map, WQI map, basin, riparian reaches, parameters, rainfall, WQI, ML); `thesis/` holds the 20 figures of the manuscript, weeks 1–4. The files directly in `figures/` are earlier drafts from weeks 1–3. What changed and why: `IMPROVEMENTS.md` |
+| `figures/` | Thesis figures (station map, WQI map, basin, riparian reaches, parameters, rainfall, WQI, ML); `thesis/` holds the 20 figures of the manuscript, weeks 1–4. The files directly in `figures/` are earlier drafts from weeks 1–3, drawn before the S2 correction of 25 December. What changed and why: `IMPROVEMENTS.md` |
 | `gis/` | Sampling station positions (EPSG:4326) and the S1 reach |
 | `docs/` | The interactive 3D twin (three.js + Leaflet), published with GitHub Pages from the `gh-pages` branch |
 
@@ -76,6 +76,7 @@ The first five scripts are also printed in Appendix E of the manuscript.
 - Rows with a `flag` value are readings still to be confirmed on the paper sheets (7 rows, all in week 3). None of them changes the order of the stations.
 - Rain is the Open-Meteo forecast archive, a model estimate. `rain_station_mm` is the grid cell at the stations (7.135 N, 124.844 E). `rain_upper_mm` is the mean of three cells over the upper catchment (7.065 N 125.194 E, 7.135 N 125.148 E, 7.135 N 125.224 E). `rain_catch_mean_mm` is the mean of six points inside the catchment.
 - 25 December 2026: weeks 3 and 4 were completed, and nine digits misread from the photographed sheets were corrected (weeks 1–3). The largest is the DO of S3 on 14 December, 09:00: 6.1 mg/L, not 4.1.
+- 25 December 2026: the five turbidity readings of S2 in week 3 (14 to 16 December) were corrected. Two readings of a test on a muddy puddle had been entered by mistake. The values are 34.6, 29.3, 30.7, 19.5 and 15.0 NTU; before, the file had 76.4, 61.6, 34.6, 29.3 and 30.7. Every result was computed again.
 
 ## Tools
 

@@ -8,13 +8,14 @@ Status: 25 December 2026, sampling weeks 1 to 4 of 8 (60 of 120 readings). All r
 |---|---|
 | Every Chapter 4 table is now built from `data/` by `analysis/thesis_tables.py`. Run on the three-week data, it gave the tables of the 23 December manuscript (1,308 of 1,309 cells; one p-value differs by 0.001). | Can you show where this number came from? |
 | Nine digits that had been misread from the photographed sheets were corrected in weeks 1 to 3. The largest: DO at S3 on December 14 is 6.1 mg/L, not 4.1, so DO is above the 5 mg/L minimum in all 60 readings. | How did you check the data entry? |
+| The five turbidity readings of S2 in week 3 were corrected on December 25. Two readings of a test on a muddy puddle had been entered by mistake. Week 3 of S2 changed from 394.6 (Unsuitable) to 235.5 (Very poor), and its four-week mean from 255.8 to 216.0. The order of the stations did not change. | Why do these values differ from an older version? |
 
 ## 2. How sure the ranking is (`analysis/robustness.py`, Figure 16, Table 15)
 
 | Result | Panel question it answers |
 |---|---|
-| S2 stays last in all 5,000 bootstrap and 5,000 Monte Carlo draws. S3 is first in 87% and S1 in 13%, but without week 3 the two are equal (175.3 and 175.0), so their order is not settled. The draws cover meter error and weights **within the sampled weeks**; they do not cover how the river changes from week to week. In week 1 the three stations were practically equal. | Would S2 still be last if your turbidimeter is off by 8%? |
-| Without week 3, the mean of S2 falls from 255.8 to 209.5. It is still the highest of the three. | Is your conclusion based on one week? |
+| S2 stays last in more than 99% of the 5,000 bootstrap and 5,000 Monte Carlo draws. S3 is first in 87% and S1 in 13%, but without week 3 the two are equal (175.3 and 175.0), so their order is not settled. The draws cover meter error and weights **within the sampled weeks**; they do not cover how the river changes from week to week. In week 1 the three stations were practically equal. | Would S2 still be last if your turbidimeter is off by 8%? |
+| The mean of S2 is 38 points above the average of S1 and S3, and it stays 33 to 51 points above when any one week is left out. | Is your conclusion based on one week? |
 
 Turbidity error is the ±8% stated in Chapter 3. The errors for pH (±0.02), DO (±0.2 mg/L), TDS and EC (±1%) are **assumed** typical values. Replace them with the specifications of the actual meters.
 
@@ -22,17 +23,17 @@ Turbidity error is the ±8% stated in Chapter 3. The errors for pH (±0.02), DO 
 
 | Result | Panel question it answers |
 |---|---|
-| Readings of one station-week share much of the same water. Tested on the twelve station-weeks, the WQI difference is not significant (p = 0.059 mixed model, 0.136 on the means), against p < 0.001 on the 60 readings. No single parameter is confirmed either; pH, which looked possible with three weeks, no longer holds. | Are your readings independent? Is this pseudo-replication? |
-| S2 had the highest WQI on eight of the nine sampling days. With the day as the block the difference is significant (p = 0.009), but days of one week are not independent, so this supports the pattern and does not prove it. | So is S2 really worse, or not? |
+| Readings of one station-week share much of the same water. Tested on the twelve station-weeks, the WQI differs at the 0.05 level in the two main tests (p = 0.008 mixed model, 0.045 on the means), against p = 0.002 on the 60 readings. The Friedman test does not find it (p = 0.105), and it does not pass a correction for six variables, so it is possible and not confirmed. Turbidity gives almost the same values. pH, TDS, DO and EC show no supported difference. The two tests became significant only after the correction of S2 in week 3 (before: 0.059 and 0.136). | Are your readings independent? Is this pseudo-replication? |
+| S2 had the highest WQI on seven of the nine sampling days. With the day as the block the difference is significant (p = 0.002), but days of one week are not independent, so this supports the pattern and does not prove it. | So is S2 really worse, or not? |
 
 ## 4. What the machine learning can and cannot say (`analysis/ml_review.py`, `analysis/ml_checks.py`, `analysis/weekly_analysis.py`, Table 25)
 
 | Result | Panel question it answers |
 |---|---|
 | With turbidity the Decision Tree gets 60 of 60 right. The class is calculated from the same parameters, mostly from turbidity, and the tree found the two cut points of the formula (21.7 and 34.2 NTU; the formula gives about 21 and 34). It restates the index. It is not proof of a strong model. | Is 100% too good to be true? |
-| Without turbidity: Decision Tree 0.38, Random Forest 0.50. Guessing gives 0.46, and always answering "Poor" gives 0.57. Shuffled labels do as well (p = 0.66 and 0.84, Figure 20). The other probes have not been shown to replace the turbidimeter; 60 readings cannot prove that they never could. | Can cheap probes replace the turbidimeter? |
-| The split matters. For the probes alone, the Random Forest scores 0.68 when every reading is treated as independent, 0.48 when station-weeks are kept together, and 0.42 when a whole week is held out. | Did you split the data at random? |
-| The two models do not differ significantly with all five parameters (60 against 57 right, p = 0.25). On a held-out week the tree gets 0.98 and the forest 0.70. | Which model is better, and will it hold next month? |
+| Without turbidity: Decision Tree 0.40, Random Forest 0.43. Guessing gives 0.50, and always answering "Poor" gives 0.60. Shuffled labels do as well (p = 0.76 and 0.68, Figure 20). The other probes have not been shown to replace the turbidimeter; 60 readings cannot prove that they never could. | Can cheap probes replace the turbidimeter? |
+| The split matters. For the probes alone, the Random Forest scores 0.78 when every reading is treated as independent, 0.53 when station-weeks are kept together, and 0.57 when a whole week is held out. | Did you split the data at random? |
+| The two models do not differ significantly with all five parameters (60 against 57 right, p = 0.25). On a held-out week the tree gets 0.98 and the forest 0.85. | Which model is better, and will it hold next month? |
 | Limits solved from the WQI formula get 58 of 60 right with no learning. | Why use machine learning if the WQI is a formula? |
 
 Good answer to the last one: the models were an objective of the study, and their value here is showing which parameter decides the class. They add little to the formula.

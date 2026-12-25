@@ -1,6 +1,6 @@
 // Offline support for the Kabacan River twin: the page and its data are saved on first visit,
 // the libraries and fonts from the CDNs as they are used. Map tiles are not saved.
-const VERSION = "twin-v1";
+const VERSION = "twin-v2";
 const SHELL = ["./", "index.html", "data.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   "catchment.geojson", "river.geojson", "rivers_flow.json", "streams_strahler.json", "landuse3d.json",
   "hillshade.png", "dem_rg.png", "base_s2_2023.jpg", "s2_20261201.jpg", "s2_20261208.jpg", "s2_20261211.jpg",
